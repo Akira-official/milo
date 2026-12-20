@@ -1,0 +1,47 @@
+package dev.milo.core;
+
+import dev.milo.config.MiloConfig;
+
+import java.util.function.Predicate;
+
+/**
+ * One independently switchable part of the mod. A feature that throws is switched off for the rest of the
+ * session, so a bug in one of them can never take the game or the other features down.
+ */
+public enum Feature {
+	BLOCK_REVERT(c -> c.blockRevert.enabled),
+	ENTITY_BUFFER(c -> c.entityBuffer.enabled),
+	CONTAINER_FEEDBACK(c -> c.containerFeedback.enabled),
+	VISUAL_CLOCK(c -> c.visualClock.enabled),
+	HIT_FEEDBACK(c -> c.hitFeedback.enabled),
+	HUD(c -> c.hud.enabled);
+
+	private final Predicate<MiloConfig> setting;
+	private volatile boolean enabled;
+	private volatile boolean failed;
+
+	Feature(Predicate<MiloConfig> setting) {
+		this.setting = setting;
+	}
+
+	public boolean active() {
+		return enabled && !failed;
+	}
+
+	public boolean hasFailed() {
+		return failed;
+	}
+
+	public void fail(Throwable cause) {
+		if (!failed) {
+			failed = true;
+			Milo.LOGGER.error("Feature {} failed and is disabled until the game restarts", this, cause);
+		}
+	}
+
+	static void apply(MiloConfig config) {
+		for (Feature feature : values()) {
+			feature.enabled = feature.setting.test(config);
+		}
+	}
+}
