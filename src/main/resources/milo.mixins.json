@@ -21,6 +21,7 @@
 		"LivingEntityMixin",
 		"LivingEntityRendererMixin",
 		"MultiPlayerGameModeMixin",
+		"ParticleMixin",
 		"PingDebugMonitorMixin",
 		"PlayerInfoMixin",
 		"PlayerInvoker",

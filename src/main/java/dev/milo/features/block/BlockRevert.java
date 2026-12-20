@@ -77,6 +77,17 @@ public final class BlockRevert {
 		return deferring != null && deferring.equals(pos);
 	}
 
+	/** Whether a block at this position is currently easing back into view. Cheap when nothing is animating. */
+	public static boolean isGrowing(BlockPos pos) {
+		for (int i = 0; i < GHOSTS.size(); i++) {
+			Ghost ghost = GHOSTS.get(i);
+			if (ghost.appearing && ghost.pos.equals(pos)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static void collectSubmits(LevelSubmitContext context) {
 		if (GHOSTS.isEmpty()) {
 			return;

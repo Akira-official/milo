@@ -1,8 +1,8 @@
 {
-	"milo.hud.quality.good": "Connection: Good",
-	"milo.hud.quality.fair": "Connection: Fair",
-	"milo.hud.quality.poor": "Connection: Poor",
-	"milo.hud.quality.unknown": "Connection: measuring",
+	"milo.hud.quality.good": "Lag: Low",
+	"milo.hud.quality.fair": "Lag: Moderate",
+	"milo.hud.quality.poor": "Lag: High",
+	"milo.hud.quality.unknown": "Lag: measuring",
 	"milo.hud.network": "Ping %s  Jitter %s",
 	"milo.hud.server": "TPS %s  Action %s  Stalls %s",
 	"milo.hud.move.title": "Move overlay",
