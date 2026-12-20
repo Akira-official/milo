@@ -4,14 +4,29 @@
 	"package": "dev.milo.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AttributeTrackMixin",
+		"AttributeTrackSamplerMixin",
+		"BeaconRendererMixin",
+		"BlockEntityGameTimeMixin",
+		"BlockRollbackMixin",
+		"ClientClockInstanceMixin",
+		"ClientClockManagerMixin",
 		"ClientLevelMixin",
+		"ClientPacketListenerMixin",
 		"ConnectionMixin",
+		"ContainerMenuMixin",
 		"EntityMixin",
 		"EntityRendererMixin",
 		"LevelExtractorMixin",
+		"LivingEntityMixin",
+		"LivingEntityRendererMixin",
 		"MultiPlayerGameModeMixin",
 		"PingDebugMonitorMixin",
-		"PlayerInfoMixin"
+		"PlayerInfoMixin",
+		"PlayerInvoker",
+		"RenderGameTimeMixin",
+		"SlotMixin",
+		"SlotWidgetMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

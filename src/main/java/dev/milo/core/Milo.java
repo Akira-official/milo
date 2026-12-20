@@ -1,6 +1,9 @@
 package dev.milo.core;
 
 import dev.milo.config.MiloConfig;
+import dev.milo.features.block.BlockRevert;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import dev.milo.features.hit.HitFeedback;
 import dev.milo.hud.ConnectionHud;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -25,9 +28,15 @@ public final class Milo implements ClientModInitializer {
 		Feature.apply(config);
 
 		ConnectionHud.register();
-		ClientPlayConnectionEvents.INIT.register((listener, client) -> CONNECTION.reset());
+		ClientPlayConnectionEvents.INIT.register((listener, client) -> {
+			CONNECTION.reset();
+			HitFeedback.clear();
+			BlockRevert.releaseAll();
+		});
+		LevelRenderEvents.COLLECT_SUBMITS.register(BlockRevert::collectSubmits);
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			CONNECTION.clock.setTargetTps(level.tickRateManager().tickrate());
+			HitFeedback.tick();
 			PredictionLog.tick();
 			ConnectionHud.tick();
 		});
