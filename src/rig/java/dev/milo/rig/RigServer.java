@@ -51,6 +51,7 @@ public final class RigServer implements DedicatedServerModInitializer {
 	private Mob target;
 	private long joinedAt;
 	private long tickStart;
+	private final long startedAt = System.nanoTime();
 	private int walkTicks;
 	private Phase phase;
 	private boolean opened;
@@ -100,6 +101,10 @@ public final class RigServer implements DedicatedServerModInitializer {
 
 	private void tick(MinecraftServer server) {
 		if (player == null) {
+			if (System.nanoTime() - startedAt > 240_000_000_000L) {
+				LOGGER.error("RIG nobody joined, giving up");
+				server.halt(false);
+			}
 			return;
 		}
 		double seconds = (System.nanoTime() - joinedAt) / 1.0e9;

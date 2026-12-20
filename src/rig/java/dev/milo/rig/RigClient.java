@@ -5,7 +5,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -38,6 +40,8 @@ public final class RigClient implements ClientModInitializer {
 	private int burst;
 	private String burstName;
 	private long lastFrame;
+	private int idleTicks;
+	private boolean finished;
 
 	@Override
 	public void onInitializeClient() {
@@ -48,6 +52,8 @@ public final class RigClient implements ClientModInitializer {
 			client.options.enableVsync().set(false);
 			client.options.framerateLimit().set(120);
 			client.options.renderDistance().set(6);
+			client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
+			client.getTutorial().setStep(TutorialSteps.NONE);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		LevelExtractionEvents.END_EXTRACTION.register(this::frame);
@@ -102,6 +108,11 @@ public final class RigClient implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft client) {
+		if (joinedAt == 0 && !finished && ++idleTicks > 1200) {
+			RigServer.LOGGER.error("RIG never joined, giving up");
+			finished = true;
+			client.stop();
+		}
 		if (joinedAt == 0 || client.player == null || client.level == null) {
 			return;
 		}
@@ -169,6 +180,7 @@ public final class RigClient implements ClientModInitializer {
 					write();
 					client.stop();
 					joinedAt = 0;
+					finished = true;
 				}
 			}
 		}

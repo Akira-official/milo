@@ -10,6 +10,7 @@ cat > rig-work/server/server.properties <<'P'
 online-mode=false
 server-ip=127.0.0.1
 server-port=25570
+pause-when-empty-seconds=0
 level-type=minecraft\:flat
 generate-structures=false
 spawn-protection=0
@@ -17,6 +18,8 @@ view-distance=6
 simulation-distance=6
 difficulty=peaceful
 gamemode=creative
+white-list=false
+enforce-whitelist=false
 network-compression-threshold=-1
 P
 ./gradlew runRigServer --console=plain > "$logs/$label-server.log" 2>&1 &
