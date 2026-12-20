@@ -15,12 +15,12 @@ public final class EntityTrack {
 	private static final double ERROR_DECAY_SECONDS = 0.08;
 	private static final double SNAP_DISTANCE_SQ = 8.0 * 8.0;
 
-	private final double[] ticks = new double[CAPACITY];
-	private final double[] xs = new double[CAPACITY];
-	private final double[] ys = new double[CAPACITY];
-	private final double[] zs = new double[CAPACITY];
+	/** Tick, x, y and z of each sample side by side, so one lookup touches one cache line. */
+	private final double[] samples = new double[CAPACITY * 4];
 	private int size;
 	private int newest = -1;
+	/** End of the segment the cursor was last found in, or -1. The cursor only moves forward between restarts. */
+	private int segment = -1;
 
 	private double cursor;
 	private double speedFactor = 1.0;
@@ -43,6 +43,7 @@ public final class EntityTrack {
 	public void reset() {
 		size = 0;
 		newest = -1;
+		segment = -1;
 		errorX = errorY = errorZ = 0.0;
 		speedFactor = 1.0;
 	}
@@ -61,20 +62,20 @@ public final class EntityTrack {
 		late = false;
 		if (size > 0) {
 			double gapTicks = (now - lastPacket) / 1.0e9 * tps;
-			boolean idle = cursor >= ticks[newest] && gapTicks > packetTicks * 3.0 + bufferTicks;
+			boolean idle = cursor >= samples[newest << 2] && gapTicks > packetTicks * 3.0 + bufferTicks;
 			if (idle) {
 				// The entity was standing still, so no packets were due. Build the buffer up again from where it is drawn.
 				if (drawnRecently(now)) {
 					restart(now, x, y, z, bufferTicks);
 				} else {
-					restart(now, xs[newest], ys[newest], zs[newest], bufferTicks);
+					restart(now, samples[(newest << 2) + 1], samples[(newest << 2) + 2], samples[(newest << 2) + 3], bufferTicks);
 				}
 			} else {
 				// Packets can be late simply because the entity paused. They are only early if delivery was uneven.
 				early = gapTicks < packetTicks - 0.8;
 				// Late while moving is what freezes vanilla's interpolation for a moment.
 				late = gapTicks > packetTicks + 0.8 && lastSegmentMoved();
-				double lagError = ticks[newest] - cursor - bufferTicks;
+				double lagError = samples[newest << 2] - cursor - bufferTicks;
 				speedFactor = 1.0 + Math.clamp(lagError * 0.25, -0.5, 1.0);
 			}
 		} else {
@@ -100,15 +101,15 @@ public final class EntityTrack {
 	}
 
 	public void step(double tickOffset, double stepX, double stepY, double stepZ) {
-		double dx = stepX - xs[newest];
-		double dy = stepY - ys[newest];
-		double dz = stepZ - zs[newest];
+		double dx = stepX - samples[(newest << 2) + 1];
+		double dy = stepY - samples[(newest << 2) + 2];
+		double dz = stepZ - samples[(newest << 2) + 3];
 		if (dx * dx + dy * dy + dz * dz > SNAP_DISTANCE_SQ) {
 			// A teleport. Gliding across the map would be a lie.
 			restart(lastPacket, stepX, stepY, stepZ, 0.0);
 			return;
 		}
-		append(ticks[newest] + Math.max(tickOffset, 1.0e-3), stepX, stepY, stepZ);
+		append(samples[newest << 2] + Math.max(tickOffset, 1.0e-3), stepX, stepY, stepZ);
 	}
 
 	/** Keeps the drawn position continuous if the new data disagrees with what was extrapolated. */
@@ -139,7 +140,7 @@ public final class EntityTrack {
 			return false;
 		}
 		int from = (newest - 1) & MASK;
-		return Math.abs(xs[newest] - xs[from]) + Math.abs(ys[newest] - ys[from]) + Math.abs(zs[newest] - zs[from]) > 1.0e-4;
+		return Math.abs(samples[(newest << 2) + 1] - samples[(from << 2) + 1]) + Math.abs(samples[(newest << 2) + 2] - samples[(from << 2) + 2]) + Math.abs(samples[(newest << 2) + 3] - samples[(from << 2) + 3]) > 1.0e-4;
 	}
 
 	/** Whether the last packet arrived sooner than the server could have produced it. */
@@ -153,7 +154,7 @@ public final class EntityTrack {
 		lastAdvance = now;
 		cursor += dt * tps * speedFactor;
 
-		double end = ticks[newest];
+		double end = samples[newest << 2];
 		if (end - cursor > MAX_LAG_TICKS) {
 			// Far behind after a burst: skip ahead, but fold the jump into the error so it eases out.
 			locate(0.0, 0.0);
@@ -172,15 +173,45 @@ public final class EntityTrack {
 		// Ease the error out, but never faster than an entity could plausibly move, so large corrections glide.
 		double length = Math.sqrt(errorX * errorX + errorY * errorY + errorZ * errorZ);
 		if (length > 0.0) {
-			double removed = Math.min(length * (1.0 - Math.exp(-dt / ERROR_DECAY_SECONDS)), MAX_CORRECTION_SPEED * dt);
+			double removed = Math.min(length * decayFraction(dt), MAX_CORRECTION_SPEED * dt);
 			double scale = (length - removed) / length;
 			errorX *= scale;
 			errorY *= scale;
 			errorZ *= scale;
+			if (length - removed < 1.0e-4) {
+				errorX = errorY = errorZ = 0.0;
+			}
 		}
 		x += errorX;
 		y += errorY;
 		z += errorZ;
+	}
+
+	/**
+	 * True when the entity has played out its last movement and has nothing left to correct, so the drawn position
+	 * is simply the last server position. Marks the track as drawn, as {@link #sample} would.
+	 */
+	public boolean settled(long now) {
+		if (size == 0 || cursor < samples[newest << 2] || errorX != 0.0 || errorY != 0.0 || errorZ != 0.0 || lastSegmentMoved()) {
+			return false;
+		}
+		lastAdvance = now;
+		x = samples[(newest << 2) + 1];
+		y = samples[(newest << 2) + 2];
+		z = samples[(newest << 2) + 3];
+		return true;
+	}
+
+	// Every entity is sampled with the same frame time, so the exponential is worked out once per frame.
+	private static double cachedDt = -1.0;
+	private static double cachedFraction;
+
+	private static double decayFraction(double dt) {
+		if (dt != cachedDt) {
+			cachedDt = dt;
+			cachedFraction = 1.0 - Math.exp(-dt / ERROR_DECAY_SECONDS);
+		}
+		return cachedFraction;
 	}
 
 	public boolean sampledSince(long nanos) {
@@ -189,20 +220,22 @@ public final class EntityTrack {
 
 	/** Speed in blocks per server tick at the cursor, ignoring how fast those ticks are passing. */
 	public double horizontalSpeedPerTick() {
-		if (size < 2 || cursor >= ticks[newest]) {
+		if (size < 2 || cursor >= samples[newest << 2]) {
 			return 0.0;
 		}
 		int to = segmentEnd();
 		int from = (to - 1) & MASK;
-		return Math.hypot(xs[to] - xs[from], zs[to] - zs[from]) / (ticks[to] - ticks[from]);
+		double dx = samples[(to << 2) + 1] - samples[(from << 2) + 1];
+		double dz = samples[(to << 2) + 3] - samples[(from << 2) + 3];
+		return Math.sqrt(dx * dx + dz * dz) / (samples[to << 2] - samples[from << 2]);
 	}
 
 	private void locate(double extrapolationTicks, double maxExtrapolation) {
-		double beyond = cursor - ticks[newest];
+		double beyond = cursor - samples[newest << 2];
 		if (beyond >= 0.0 || size < 2) {
-			x = xs[newest];
-			y = ys[newest];
-			z = zs[newest];
+			x = samples[(newest << 2) + 1];
+			y = samples[(newest << 2) + 2];
+			z = samples[(newest << 2) + 3];
 			if (beyond > 0.0 && extrapolationTicks > 0.0 && size >= 2) {
 				extrapolate(beyond, extrapolationTicks, maxExtrapolation);
 			}
@@ -210,21 +243,21 @@ public final class EntityTrack {
 		}
 		int to = segmentEnd();
 		int from = (to - 1) & MASK;
-		double t = Math.clamp((cursor - ticks[from]) / (ticks[to] - ticks[from]), 0.0, 1.0);
-		x = xs[from] + (xs[to] - xs[from]) * t;
-		y = ys[from] + (ys[to] - ys[from]) * t;
-		z = zs[from] + (zs[to] - zs[from]) * t;
+		double t = Math.clamp((cursor - samples[from << 2]) / (samples[to << 2] - samples[from << 2]), 0.0, 1.0);
+		x = samples[(from << 2) + 1] + (samples[(to << 2) + 1] - samples[(from << 2) + 1]) * t;
+		y = samples[(from << 2) + 2] + (samples[(to << 2) + 2] - samples[(from << 2) + 2]) * t;
+		z = samples[(from << 2) + 3] + (samples[(to << 2) + 3] - samples[(from << 2) + 3]) * t;
 	}
 
 	private void extrapolate(double beyond, double limit, double maxDistance) {
 		int from = (newest - 1) & MASK;
-		double span = ticks[newest] - ticks[from];
+		double span = samples[newest << 2] - samples[from << 2];
 		// Coasts to a stop: full speed at first, none at the limit, covering half the distance of constant speed.
 		double u = Math.min(beyond / limit, 1.0);
 		double time = limit * (u - 0.5 * u * u) / span;
-		double dx = (xs[newest] - xs[from]) * time;
-		double dy = (ys[newest] - ys[from]) * time;
-		double dz = (zs[newest] - zs[from]) * time;
+		double dx = (samples[(newest << 2) + 1] - samples[(from << 2) + 1]) * time;
+		double dy = (samples[(newest << 2) + 2] - samples[(from << 2) + 2]) * time;
+		double dz = (samples[(newest << 2) + 3] - samples[(from << 2) + 3]) * time;
 		double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		double scale = distance > maxDistance ? maxDistance / distance : 1.0;
 		x += dx * scale;
@@ -232,25 +265,25 @@ public final class EntityTrack {
 		z += dz * scale;
 	}
 
-	/** Index of the first sample after the cursor. */
+	/** Index of the first sample after the cursor. Usually the same segment as last frame, or the next one. */
 	private int segmentEnd() {
-		int index = newest;
-		for (int i = size - 1; i > 1; i--) {
-			int previous = (index - 1) & MASK;
-			if (ticks[previous] <= cursor) {
-				break;
-			}
-			index = previous;
+		int index = segment;
+		if (index < 0 || ((newest - index) & MASK) >= size - 1 || samples[((index - 1) & MASK) << 2] > cursor) {
+			index = (newest - (size - 2)) & MASK; // the oldest segment end; start the walk from there
 		}
+		while (index != newest && samples[index << 2] <= cursor) {
+			index = (index + 1) & MASK;
+		}
+		segment = index;
 		return index;
 	}
 
 	private void append(double tick, double sx, double sy, double sz) {
 		newest = (newest + 1) & MASK;
-		ticks[newest] = tick;
-		xs[newest] = sx;
-		ys[newest] = sy;
-		zs[newest] = sz;
+		samples[newest << 2] = tick;
+		samples[(newest << 2) + 1] = sx;
+		samples[(newest << 2) + 2] = sy;
+		samples[(newest << 2) + 3] = sz;
 		size = Math.min(size + 1, CAPACITY);
 	}
 }

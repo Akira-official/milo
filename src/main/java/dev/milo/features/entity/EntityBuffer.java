@@ -176,14 +176,18 @@ public final class EntityBuffer {
 				return;
 			}
 			EntityTrack track = motion.track;
+			if (track.settled(Frame.nanos())) {
+				return; // at rest where the server put it: vanilla draws the same
+			}
 			MiloConfig.EntityBuffer config = Milo.config().entityBuffer;
 			track.sample(Frame.nanos(), Frame.tps(), extrapolationTicks, config.maxExtrapolationBlocks);
 			dx = (track.x - lerp(partialTicks, root.xOld, root.getX())) * blend;
 			dy = (track.y - lerp(partialTicks, root.yOld, root.getY())) * blend;
 			dz = (track.z - lerp(partialTicks, root.zOld, root.getZ())) * blend;
-			double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-			if (distance > config.maxOffsetBlocks) {
-				double scale = config.maxOffsetBlocks / distance;
+			double distanceSq = dx * dx + dy * dy + dz * dz;
+			double max = config.maxOffsetBlocks;
+			if (distanceSq > max * max) {
+				double scale = max / Math.sqrt(distanceSq);
 				dx *= scale;
 				dy *= scale;
 				dz *= scale;
