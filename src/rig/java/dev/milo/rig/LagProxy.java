@@ -13,6 +13,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 public final class LagProxy {
 	public volatile int delayMs = 40;
 	public volatile int jitterMs;
+	/** Until this System.nanoTime(), nothing is delivered in either direction: a network stall. */
+	public volatile long holdUntil;
 
 	private record Chunk(byte[] data, long due) {
 	}
@@ -40,8 +42,10 @@ public final class LagProxy {
 				byte[] buffer = new byte[65536];
 				int read;
 				while ((read = in.read(buffer)) >= 0) {
-					long delay = delayMs + (jitterMs > 0 ? random.nextInt(jitterMs) : 0);
-					queue.add(new Chunk(java.util.Arrays.copyOf(buffer, read), System.nanoTime() + delay * 1_000_000L));
+					int jitter = jitterMs;
+					long delay = delayMs + (jitter > 0 ? random.nextInt(jitter) : 0);
+					long due = Math.max(System.nanoTime() + delay * 1_000_000L, holdUntil);
+					queue.add(new Chunk(java.util.Arrays.copyOf(buffer, read), due));
 				}
 			} finally {
 				queue.add(new Chunk(null, 0));

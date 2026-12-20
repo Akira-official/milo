@@ -44,6 +44,26 @@ loom {
 			vmArgs '-Xmx1G'
 			vmArg '-Dfabric.debug.disableModIds=milo'
 		}
+		// Play mode (bash tools/play.sh): a server steered from the web panel, and a normal client you play yourself.
+		playServer {
+			server()
+			name = 'Play server'
+			source sourceSets.rig
+			runDir = 'rig-work/server'
+			vmArgs '-Xmx1G', '-Drig.manual=true', '-Dfabric.debug.disableModIds=milo'
+		}
+		playClient {
+			client()
+			name = 'Play client'
+			source sourceSets.rig
+			runDir = 'rig-work/play-client'
+			vmArgs '-Xmx2G', '-Drig.manual=true'
+			programArgs '--username', 'Player', '--quickPlayMultiplayer', '127.0.0.1:25599'
+			// -Pvanilla plays without Milo, for comparison
+			if (project.hasProperty('vanilla')) {
+				vmArg '-Dfabric.debug.disableModIds=milo'
+			}
+		}
 		rigClient {
 			client()
 			name = 'Rig client'
@@ -55,6 +75,10 @@ loom {
 			vmArg "-Drig.label=${project.findProperty('label') ?: 'milo'}"
 			if (project.hasProperty('baseline')) {
 				vmArg '-Dfabric.debug.disableModIds=milo'
+			}
+			// -Pjfr records a Java Flight Recorder profile of the client to rig-work/client/rig.jfr
+			if (project.hasProperty('jfr')) {
+				vmArg '-XX:StartFlightRecording=filename=rig.jfr,settings=profile'
 			}
 			if (project.hasProperty('compat')) {
 				vmArg "-Dfabric.addMods=${file('rig-work/compat')}"

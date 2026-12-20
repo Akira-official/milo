@@ -45,12 +45,16 @@ public final class RigClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		if (Boolean.getBoolean("rig.manual")) {
+			return; // play mode: you drive the client yourself
+		}
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			joinedAt = System.nanoTime();
 			client.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
 			client.options.pauseOnLostFocus = false;
 			client.options.enableVsync().set(false);
-			client.options.framerateLimit().set(120);
+			// With a crowd, run uncapped so the frame time shows the real cost.
+			client.options.framerateLimit().set(System.getenv("RIG_CROWD") != null ? 260 : 120);
 			client.options.renderDistance().set(6);
 			client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
 			client.getTutorial().setStep(TutorialSteps.NONE);
