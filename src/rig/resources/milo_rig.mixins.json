@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.milo.rig.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"server": ["PacketRecorderMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

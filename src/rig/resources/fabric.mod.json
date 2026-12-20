@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "milo_rig",
+	"version": "1.0.0",
+	"name": "Milo test rig",
+	"environment": "*",
+	"entrypoints": {
+		"server": ["dev.milo.rig.RigServer"],
+		"client": ["dev.milo.rig.RigClient"]
+	},
+	"mixins": ["milo_rig.mixins.json"]
+}

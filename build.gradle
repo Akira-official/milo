@@ -18,10 +18,47 @@ repositories {
 	mavenCentral()
 }
 
+// Development-only test rig. It is a separate mod, does not reference Milo, and is never packaged.
+sourceSets {
+	rig {
+		compileClasspath += sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.runtimeClasspath
+	}
+}
+
 loom {
 	mods {
 		milo {
 			sourceSet sourceSets.main
+		}
+		milo_rig {
+			sourceSet sourceSets.rig
+		}
+	}
+	runs {
+		rigServer {
+			server()
+			name = 'Rig server'
+			source sourceSets.rig
+			runDir = 'rig-work/server'
+			vmArgs '-Xmx1G'
+			vmArg '-Dfabric.debug.disableModIds=milo'
+		}
+		rigClient {
+			client()
+			name = 'Rig client'
+			source sourceSets.rig
+			runDir = 'rig-work/client'
+			vmArgs '-Xmx2G'
+			programArgs '--username', 'RigPlayer', '--quickPlayMultiplayer', '127.0.0.1:25599', '--width', '1280', '--height', '720'
+			// -Pbaseline runs the same scenario without Milo, -Pcompat adds the mods in rig-work/compat
+			vmArg "-Drig.label=${project.findProperty('label') ?: 'milo'}"
+			if (project.hasProperty('baseline')) {
+				vmArg '-Dfabric.debug.disableModIds=milo'
+			}
+			if (project.hasProperty('compat')) {
+				vmArg "-Dfabric.addMods=${file('rig-work/compat')}"
+			}
 		}
 	}
 }

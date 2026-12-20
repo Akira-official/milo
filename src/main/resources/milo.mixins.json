@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.milo.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientLevelMixin",
+		"ConnectionMixin",
+		"EntityMixin",
+		"EntityRendererMixin",
+		"LevelExtractorMixin",
+		"MultiPlayerGameModeMixin",
+		"PingDebugMonitorMixin",
+		"PlayerInfoMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
