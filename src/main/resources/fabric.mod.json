@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "milo",
+	"version": "${version}",
+	"name": "Milo",
+	"description": "Makes server lag feel smoother. Client-side and visual only: it never changes what the server receives.",
+	"license": "Apache-2.0",
+	"environment": "client",
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*"
+	}
+}
