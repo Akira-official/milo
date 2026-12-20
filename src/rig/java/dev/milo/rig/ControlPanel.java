@@ -43,8 +43,17 @@ public final class ControlPanel {
 		this.actions = actions;
 	}
 
+	private HttpServer http;
+
+	/** The web server's dispatcher thread keeps the JVM alive, so it must be stopped with the game server. */
+	public void stop() {
+		if (http != null) {
+			http.stop(0);
+		}
+	}
+
 	public void start() throws IOException {
-		HttpServer http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT), 0);
+		http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT), 0);
 		http.createContext("/", this::page);
 		http.createContext("/state", exchange -> send(exchange, 200, "application/json", state()));
 		http.createContext("/set", this::set);

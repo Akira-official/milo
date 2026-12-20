@@ -1,0 +1,5 @@
+name: MiloLagPanel
+version: 1.0.0
+main: dev.milo.paperlag.LagPanelPlugin
+api-version: '26.4'
+description: Development tool for testing Milo. Slows the server and the network on demand from a web panel on 127.0.0.1:8765.

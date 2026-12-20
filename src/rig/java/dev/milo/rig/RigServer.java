@@ -78,6 +78,11 @@ public final class RigServer implements DedicatedServerModInitializer {
 			}
 			LOGGER.info("RIG READY");
 		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			if (panel != null) {
+				panel.stop();
+			}
+		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> join(server, handler.player));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			player = null;

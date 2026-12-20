@@ -41,3 +41,4 @@ replay_*.log
 
 # local test rig
 /rig-work/
+/tools/paper-lag/build/

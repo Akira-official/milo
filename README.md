@@ -124,6 +124,10 @@ bash tools/play.sh vanilla
 
 Closing the game stops the server.
 
+To test against **Paper** instead, put a Paper 26.4.1 jar in `rig-work/paper` and run
+`bash tools/play-paper.sh`. A small development plugin (`tools/paper-lag`, not part of Milo) gives Paper
+the same panel and lag controls.
+
 ## Building
 
 ```powershell
