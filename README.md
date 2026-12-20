@@ -14,11 +14,13 @@ Every feature has its own switch, in the settings screen and in `config/milo.jso
 | Feature | What you see | What it does not do |
 |---|---|---|
 | **Smooth block reverts** | When the server rejects a block you broke or placed, the block eases back over 150 ms instead of popping back in one frame. | It does not predict anything beyond what vanilla already predicts. |
-| **Smooth entity motion** | Other players, mobs and projectiles keep moving evenly when updates arrive late, bunched or at low TPS, instead of freezing and jumping. A 50–100 ms buffer (default 75 ms) turns on only once uneven delivery is seen. When updates stop, entities coast along their last direction for at most 150 ms and 0.5 blocks. | Hitboxes, targeting and collisions stay at the vanilla position. Only the drawn model is moved. |
+| **Smooth entity motion** | Other players, mobs and projectiles keep moving evenly when updates arrive late, bunched or at low TPS, instead of freezing and jumping. A playback buffer turns on only once uneven delivery is seen, and sizes itself from the measured jitter: 50 ms on a steady connection, up to 100 ms on a shaky one. When updates stop, entities coast along their last direction for at most 150 ms and 0.5 blocks. | Hitboxes, targeting and collisions stay at the vanilla position. Only the drawn model is moved. |
 | **Inventory correction highlight** | Vanilla already shows your click immediately. When the server overrules it, the corrected slots flash amber, so a rejected click is noticeable. | Nothing is predicted beyond vanilla. |
 | **Visual clock** | At low TPS the sun, moon, clouds, weather, glints, beacon beams and walking animations keep normal speed. Without Milo they slow down and jump backwards about once a second. | Game time used by logic stays the server's. The drawn sky may drift at most 30 s (configurable) from server time, then eases back. |
 | **Instant hit feedback** | The hit sound and red flash (and crit particles) play when you attack, not one round trip later. If the server does not confirm the hit within 1.5 × ping + 100 ms (250–1000 ms), the flash ends early. | Knockback, damage and health are never faked. The server's own copy of the sound or crit is skipped, so nothing plays twice. |
-| **Connection HUD** | Ping (average of the last 8 readings) and jitter, server TPS, the round-trip time of your last block action, stalls in the last minute, and an overall grade (Lag: Low / Moderate / High) that covers both server and connection. Move it with the *Move connection HUD* key or from the settings. Hidden while F3 is open. | It sends no ping packets of its own. A value it has not measured yet shows as `-`. |
+| **Smooth setbacks** | When the server pulls you back (an anti-cheat setback or a lag correction of up to 4 blocks), the view glides to the corrected spot over 120 ms instead of jumping. | Your real position is corrected at once and the server is answered exactly as vanilla answers it. Longer jumps are real teleports and are shown at once. |
+| **Lag notice** | A short notice at the top of the screen while the server runs below 75 % of its tick rate or sends nothing at all, so you know the lag is not your game. Works with the HUD off. | It never guesses: it appears only on measured slowness or silence, and a server deliberately set to a lower `/tick rate` is not called lagging. |
+| **Connection HUD** | Ping (average of the last 8 readings) and jitter, server TPS, the round-trip time of your last block action, stalls in the last minute, a 30-second bar graph of TPS and ping, and an overall grade (Lag: Low / Moderate / High) that covers both server and connection. Move it with the *Move connection HUD* key or from the settings. Hidden while F3 is open. | It sends no ping packets of its own. A value it has not measured yet shows as `-`. |
 
 ### Where the numbers come from
 
@@ -53,7 +55,8 @@ file is renamed to `milo.json.broken` and replaced by defaults.
 |---|---|---|
 | `blockRevert.enabled`, `.durationMs` | `true`, `150` | 50–400 ms |
 | `entityBuffer.enabled` | `true` | |
-| `entityBuffer.bufferMs` | `75` | 50–100 ms |
+| `entityBuffer.adaptive` | `true` | size the buffer from measured jitter (50–100 ms) |
+| `entityBuffer.bufferMs` | `75` | 50–100 ms; used when `adaptive` is off |
 | `entityBuffer.alwaysOn` | `false` | buffer even when delivery is even |
 | `entityBuffer.players`, `.mobs`, `.projectiles` | `true` | |
 | `entityBuffer.extrapolationMs` | `150` | 0–250 ms |
@@ -63,7 +66,11 @@ file is renamed to `milo.json.broken` and replaced by defaults.
 | `visualClock.enabled`, `.cloudsAndEffects`, `.sky`, `.mobLimbs` | `true` | |
 | `visualClock.skyMaxDriftSeconds` | `30` | 0–120 s |
 | `hitFeedback.enabled`, `.sound`, `.flash`, `.critParticles` | `true` | |
-| `hud.enabled`, `.background` | `true` | |
+| `rubberBand.enabled` | `true` | |
+| `rubberBand.durationMs` | `120` | 50–300 ms |
+| `rubberBand.maxBlocks` | `4.0` | 1–8; longer corrections are not eased |
+| `hud.enabled`, `.background`, `.graph` | `true` | |
+| `hud.lagIndicator` | `true` | works with `hud.enabled` off |
 | `hud.x`, `hud.y` | `0`, `0` | 0–1, fraction of the screen |
 | `debug` | `false` | logs predictions made and rejected per feature every 10 s |
 
@@ -88,6 +95,8 @@ Known conflicts and caveats:
 * **Java 25, not 21.** Minecraft 26.4.1 itself requires Java 25, so the mod targets it too.
 * **Drawn position vs. hitbox.** While the entity buffer is active, a fast-moving entity can be drawn up
   to about 75 ms behind its hitbox. This is the trade the buffer makes. Turn it off for competitive PvP.
+* **Smooth setbacks move only the view.** For the 120 ms of the glide the camera is a little behind your real
+  position, which is where you collide and aim from. Turn it off if you want every setback raw.
 * **Server catch-up.** When a stalled server sends a second or more of movement at once, Milo glides
   through it quickly (briefly up to about 20 blocks/s) instead of teleporting. A turn the entity made
   during the stall is compressed into that glide.

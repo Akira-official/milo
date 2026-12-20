@@ -34,6 +34,7 @@ public final class MiloConfigScreen {
 		MiloConfig.EntityBuffer ebd = defaults.entityBuffer;
 		ConfigCategory entity = builder.getOrCreateCategory(Component.translatable("milo.config.entityBuffer"));
 		entity.addEntry(e.toggle("entityBuffer.enabled", eb.enabled, ebd.enabled, v -> eb.enabled = v));
+		entity.addEntry(e.toggle("entityBuffer.adaptive", eb.adaptive, ebd.adaptive, v -> eb.adaptive = v));
 		entity.addEntry(e.slider("entityBuffer.bufferMs", eb.bufferMs, ebd.bufferMs, 50, 100, "ms", v -> eb.bufferMs = v));
 		entity.addEntry(e.toggle("entityBuffer.alwaysOn", eb.alwaysOn, ebd.alwaysOn, v -> eb.alwaysOn = v));
 		entity.addEntry(e.toggle("entityBuffer.players", eb.players, ebd.players, v -> eb.players = v));
@@ -64,8 +65,15 @@ public final class MiloConfigScreen {
 		hit.addEntry(e.toggle("hitFeedback.flash", hf.flash, hfd.flash, v -> hf.flash = v));
 		hit.addEntry(e.toggle("hitFeedback.critParticles", hf.critParticles, hfd.critParticles, v -> hf.critParticles = v));
 
+		ConfigCategory camera = builder.getOrCreateCategory(Component.translatable("milo.config.rubberBand"));
+		camera.addEntry(e.toggle("rubberBand.enabled", config.rubberBand.enabled, defaults.rubberBand.enabled, v -> config.rubberBand.enabled = v));
+		camera.addEntry(e.slider("rubberBand.durationMs", config.rubberBand.durationMs, defaults.rubberBand.durationMs, 50, 300, "ms", v -> config.rubberBand.durationMs = v));
+		camera.addEntry(e.number("rubberBand.maxBlocks", config.rubberBand.maxBlocks, defaults.rubberBand.maxBlocks, 1.0, 8.0, v -> config.rubberBand.maxBlocks = v));
+
 		ConfigCategory hud = builder.getOrCreateCategory(Component.translatable("milo.config.hud"));
 		hud.addEntry(e.toggle("hud.enabled", config.hud.enabled, defaults.hud.enabled, v -> config.hud.enabled = v));
+		hud.addEntry(e.toggle("hud.graph", config.hud.graph, defaults.hud.graph, v -> config.hud.graph = v));
+		hud.addEntry(e.toggle("hud.lagIndicator", config.hud.lagIndicator, defaults.hud.lagIndicator, v -> config.hud.lagIndicator = v));
 		hud.addEntry(e.toggle("hud.background", config.hud.background, defaults.hud.background, v -> config.hud.background = v));
 		hud.addEntry(e.toggle("hud.move", false, false, v -> {
 			if (v) {

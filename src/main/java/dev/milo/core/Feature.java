@@ -14,7 +14,9 @@ public enum Feature {
 	CONTAINER_FEEDBACK(c -> c.containerFeedback.enabled),
 	VISUAL_CLOCK(c -> c.visualClock.enabled),
 	HIT_FEEDBACK(c -> c.hitFeedback.enabled),
-	HUD(c -> c.hud.enabled);
+	RUBBER_BAND(c -> c.rubberBand.enabled),
+	HUD(c -> c.hud.enabled),
+	LAG_INDICATOR(c -> c.hud.lagIndicator);
 
 	private final Predicate<MiloConfig> setting;
 	private volatile boolean enabled;

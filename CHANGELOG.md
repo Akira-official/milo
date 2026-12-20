@@ -6,14 +6,16 @@ First release.
 
 ### Added
 - Smooth block reverts: a block the server refuses to let you break or place eases back over 150 ms.
-- Entity motion buffer (50–100 ms, default 75 ms) for other players, mobs and projectiles. It turns on
-  when deliveries arrive early or late, and coasts entities for at most 150 ms and 0.5 blocks when
-  updates stop.
+- Entity motion buffer for other players, mobs and projectiles. It turns on when deliveries arrive early
+  or late, sizes itself from the measured jitter (50–100 ms), and coasts entities for at most 150 ms and
+  0.5 blocks when updates stop.
+- Smooth setbacks: the view glides across server position corrections of up to 4 blocks.
+- Lag notice at the top of the screen while the server is measurably slow or silent.
 - Inventory correction highlight: slots the server changed after your click flash amber.
 - Visual clock: sky, clouds, weather, glints, beacon, end gateway and banner animations, and walking
   animations keep normal speed while the server is slow.
 - Instant hit feedback: local hit sound, red flash and crit particles. The server's duplicate is skipped.
-- Connection HUD with measured ping, jitter, TPS, action round trip, stalls and an overall grade (Lag: Low / Moderate / High) that covers both server and connection.
+- Connection HUD with measured ping, jitter, TPS, action round trip, stalls, a 30-second history graph and an overall grade (Lag: Low / Moderate / High) that covers both server and connection.
   It is movable and can be turned off.
 - Settings screen through Mod Menu and Cloth Config (both optional), and `config/milo.json` with a switch
   for every feature.

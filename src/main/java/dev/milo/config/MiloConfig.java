@@ -20,6 +20,7 @@ public final class MiloConfig {
 	public ContainerFeedback containerFeedback = new ContainerFeedback();
 	public VisualClock visualClock = new VisualClock();
 	public HitFeedback hitFeedback = new HitFeedback();
+	public RubberBand rubberBand = new RubberBand();
 	public Hud hud = new Hud();
 	/** Logs predictions made and rejected. */
 	public boolean debug = false;
@@ -31,6 +32,8 @@ public final class MiloConfig {
 
 	public static final class EntityBuffer {
 		public boolean enabled = true;
+		/** Size the buffer from measured jitter, between 50 and 100 ms. Off: always {@link #bufferMs}. */
+		public boolean adaptive = true;
 		public int bufferMs = 75;
 		/** When false, the buffer only engages while the connection or server is actually uneven. */
 		public boolean alwaysOn = false;
@@ -64,8 +67,20 @@ public final class MiloConfig {
 		public boolean critParticles = true;
 	}
 
+	public static final class RubberBand {
+		public boolean enabled = true;
+		/** How long the camera takes to follow a server correction. */
+		public int durationMs = 120;
+		/** Longer corrections are real teleports and are shown at once. */
+		public double maxBlocks = 4.0;
+	}
+
 	public static final class Hud {
 		public boolean enabled = true;
+		/** A 30-second history of ping and TPS under the numbers. */
+		public boolean graph = true;
+		/** A small notice at the top of the screen while the server is lagging or the connection stalls. Works with the HUD off. */
+		public boolean lagIndicator = true;
 		/** Position as a fraction of the free screen space, so it survives resizing. */
 		public double x = 0.0;
 		public double y = 0.0;
@@ -114,6 +129,7 @@ public final class MiloConfig {
 		if (containerFeedback == null) containerFeedback = new ContainerFeedback();
 		if (visualClock == null) visualClock = new VisualClock();
 		if (hitFeedback == null) hitFeedback = new HitFeedback();
+		if (rubberBand == null) rubberBand = new RubberBand();
 		if (hud == null) hud = new Hud();
 
 		blockRevert.durationMs = Math.clamp(blockRevert.durationMs, 50, 400);
@@ -123,6 +139,8 @@ public final class MiloConfig {
 		entityBuffer.maxOffsetBlocks = clamp(entityBuffer.maxOffsetBlocks, 0.5, 5.0, 3.0);
 		containerFeedback.fadeMs = Math.clamp(containerFeedback.fadeMs, 100, 1000);
 		visualClock.skyMaxDriftSeconds = Math.clamp(visualClock.skyMaxDriftSeconds, 0, 120);
+		rubberBand.durationMs = Math.clamp(rubberBand.durationMs, 50, 300);
+		rubberBand.maxBlocks = clamp(rubberBand.maxBlocks, 1.0, 8.0, 4.0);
 		hud.x = clamp(hud.x, 0.0, 1.0, 0.0);
 		hud.y = clamp(hud.y, 0.0, 1.0, 0.0);
 		return this;

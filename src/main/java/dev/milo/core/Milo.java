@@ -2,9 +2,12 @@ package dev.milo.core;
 
 import dev.milo.config.MiloConfig;
 import dev.milo.features.block.BlockRevert;
+import dev.milo.features.camera.CameraSmoothing;
+import dev.milo.features.entity.EntityBuffer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import dev.milo.features.hit.HitFeedback;
 import dev.milo.hud.ConnectionHud;
+import dev.milo.hud.LagIndicator;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.milo.hud.HudPositionScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -33,6 +36,7 @@ public final class Milo implements ClientModInitializer {
 		Feature.apply(config);
 
 		ConnectionHud.register();
+		LagIndicator.register();
 		KeyMapping moveHud = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.milo.move_hud", InputConstants.UNKNOWN.getValue(),
 				KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "milo"))));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -42,7 +46,11 @@ public final class Milo implements ClientModInitializer {
 		});
 		ClientPlayConnectionEvents.INIT.register((listener, client) -> {
 			CONNECTION.reset();
+			EntityBuffer.reset();
 			HitFeedback.clear();
+			CameraSmoothing.clear();
+			ConnectionHud.reset();
+			LagIndicator.reset();
 			BlockRevert.releaseAll();
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(BlockRevert::collectSubmits);
@@ -51,6 +59,7 @@ public final class Milo implements ClientModInitializer {
 			HitFeedback.tick();
 			PredictionLog.tick();
 			ConnectionHud.tick();
+			LagIndicator.tick();
 		});
 	}
 

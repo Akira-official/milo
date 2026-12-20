@@ -9,6 +9,8 @@
 		"BeaconRendererMixin",
 		"BlockEntityGameTimeMixin",
 		"BlockRollbackMixin",
+		"BossHealthOverlayAccessor",
+		"CameraMixin",
 		"ClientClockInstanceMixin",
 		"ClientClockManagerMixin",
 		"ClientLevelMixin",
