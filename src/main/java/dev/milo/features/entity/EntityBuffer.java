@@ -36,7 +36,25 @@ public final class EntityBuffer {
 	private static double blend;
 	private static double extrapolationTicks;
 
+	/** Spread of entity update arrival times on this connection. */
+	public static final ArrivalJitter JITTER = new ArrivalJitter();
+	private static final double ADAPTIVE_MIN_MS = 50.0;
+	private static final double ADAPTIVE_MAX_MS = 100.0;
+
 	private EntityBuffer() {
+	}
+
+	/** The playback buffer in use: sized from measured jitter when adaptive, else the configured value. */
+	public static double bufferMs() {
+		MiloConfig.EntityBuffer config = Milo.config().entityBuffer;
+		return config.adaptive ? JITTER.bufferMs(ADAPTIVE_MIN_MS, ADAPTIVE_MAX_MS) : config.bufferMs;
+	}
+
+	/** Forget everything learned about the last connection. */
+	public static void reset() {
+		JITTER.reset();
+		everUneven = false;
+		blend = 0.0;
 	}
 
 	public static void beginFrame() {
@@ -92,7 +110,7 @@ public final class EntityBuffer {
 	private static void record(Entity entity, EntityTrack track, PositionPath path) {
 		long now = System.nanoTime();
 		double tps = Milo.CONNECTION.clock.tps(now);
-		double buffer = Milo.config().entityBuffer.bufferMs / 1000.0 * tps;
+		double buffer = bufferMs() / 1000.0 * tps;
 		if (path instanceof PositionPath.Stepped stepped) {
 			List<PositionStep> steps = stepped.steps();
 			int total = 0;
@@ -111,6 +129,10 @@ public final class EntityBuffer {
 			track.step(interval, position.x, position.y, position.z);
 		}
 		track.endPacket();
+		double gapError = track.gapErrorTicks();
+		if (!Double.isNaN(gapError) && tps > 0.0) {
+			JITTER.add(gapError / tps * 1000.0);
+		}
 		if (track.wasEarly() || track.wasLate()) {
 			markUneven(now);
 		}

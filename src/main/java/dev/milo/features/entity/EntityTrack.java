@@ -39,6 +39,7 @@ public final class EntityTrack {
 	public double z;
 	private boolean early;
 	private boolean late;
+	private double gapErrorTicks = Double.NaN;
 
 	public void reset() {
 		size = 0;
@@ -60,6 +61,7 @@ public final class EntityTrack {
 	public void beginPacket(long now, double startX, double startY, double startZ, double packetTicks, double bufferTicks, double tps) {
 		early = false;
 		late = false;
+		gapErrorTicks = Double.NaN;
 		if (size > 0) {
 			double gapTicks = (now - lastPacket) / 1.0e9 * tps;
 			boolean idle = cursor >= samples[newest << 2] && gapTicks > packetTicks * 3.0 + bufferTicks;
@@ -74,7 +76,12 @@ public final class EntityTrack {
 				// Packets can be late simply because the entity paused. They are only early if delivery was uneven.
 				early = gapTicks < packetTicks - 0.8;
 				// Late while moving is what freezes vanilla's interpolation for a moment.
-				late = gapTicks > packetTicks + 0.8 && lastSegmentMoved();
+				boolean moving = lastSegmentMoved();
+				late = gapTicks > packetTicks + 0.8 && moving;
+				// Only while moving: a paused entity sends nothing, which says nothing about the network.
+				if (moving) {
+					gapErrorTicks = gapTicks - packetTicks;
+				}
 				double lagError = samples[newest << 2] - cursor - bufferTicks;
 				speedFactor = 1.0 + Math.clamp(lagError * 0.25, -0.5, 1.0);
 			}
@@ -128,6 +135,14 @@ public final class EntityTrack {
 		x = shownX;
 		y = shownY;
 		z = shownZ;
+	}
+
+	/**
+	 * How much later (positive) or earlier (negative) than its server timing the last packet arrived, in server
+	 * ticks. NaN when that cannot be judged, such as after a pause.
+	 */
+	public double gapErrorTicks() {
+		return gapErrorTicks;
 	}
 
 	/** Whether the last packet arrived noticeably later than due while the entity was moving. */
