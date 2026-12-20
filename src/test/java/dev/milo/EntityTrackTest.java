@@ -128,6 +128,27 @@ class EntityTrackTest {
 	}
 
 	@Test
+	void catchUpBurstStaysContinuous() {
+		long[] clock = {0};
+		EntityTrack track = moving(clock);
+		double last = track.x;
+		// 30 ticks of movement arrive at once, as when a server catches up after a stall.
+		for (int i = 0; i < 10; i++) {
+			track.beginPacket(clock[0], 6 + i * 0.6, 64, 0, 3, BUFFER, 20);
+			track.step(3, 6 + (i + 1) * 0.6, 64, 0);
+			track.endPacket();
+		}
+		for (int i = 0; i < 600; i++) {
+			clock[0] += FRAME;
+			track.sample(clock[0], 20, 0, 0);
+			assertTrue(track.x - last < 0.25, "jumped " + (track.x - last));
+			assertTrue(track.x >= last - 1e-9);
+			last = track.x;
+		}
+		assertEquals(12.0, track.x, 1e-3);
+	}
+
+	@Test
 	void teleportSnaps() {
 		long[] clock = {0};
 		EntityTrack track = moving(clock);

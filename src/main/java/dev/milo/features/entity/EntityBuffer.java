@@ -111,7 +111,7 @@ public final class EntityBuffer {
 			track.step(interval, position.x, position.y, position.z);
 		}
 		track.endPacket();
-		if (track.wasEarly()) {
+		if (track.wasEarly() || track.wasLate()) {
 			markUneven(now);
 		}
 		PredictionLog.made(Feature.ENTITY_BUFFER);

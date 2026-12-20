@@ -11,7 +11,7 @@ public final class EntityTrack {
 	private static final int CAPACITY = 32;
 	private static final int MASK = CAPACITY - 1;
 	/** Further behind than this and catching up gradually would be worse than skipping ahead. */
-	private static final double MAX_LAG_TICKS = 20.0;
+	private static final double MAX_LAG_TICKS = 10.0;
 	private static final double ERROR_DECAY_SECONDS = 0.08;
 	private static final double SNAP_DISTANCE_SQ = 8.0 * 8.0;
 
@@ -26,6 +26,9 @@ public final class EntityTrack {
 	private double speedFactor = 1.0;
 	private long lastPacket;
 	private long lastAdvance;
+	/** Blocks per second. Sprinting is about 5.6, so a correction stays readable as motion. */
+	private static final double MAX_CORRECTION_SPEED = 12.0;
+
 	private double errorX;
 	private double errorY;
 	private double errorZ;
@@ -35,6 +38,7 @@ public final class EntityTrack {
 	public double y;
 	public double z;
 	private boolean early;
+	private boolean late;
 
 	public void reset() {
 		size = 0;
@@ -54,6 +58,7 @@ public final class EntityTrack {
 	 */
 	public void beginPacket(long now, double startX, double startY, double startZ, double packetTicks, double bufferTicks, double tps) {
 		early = false;
+		late = false;
 		if (size > 0) {
 			double gapTicks = (now - lastPacket) / 1.0e9 * tps;
 			boolean idle = cursor >= ticks[newest] && gapTicks > packetTicks * 3.0 + bufferTicks;
@@ -67,8 +72,10 @@ public final class EntityTrack {
 			} else {
 				// Packets can be late simply because the entity paused. They are only early if delivery was uneven.
 				early = gapTicks < packetTicks - 0.8;
+				// Late while moving is what freezes vanilla's interpolation for a moment.
+				late = gapTicks > packetTicks + 0.8 && lastSegmentMoved();
 				double lagError = ticks[newest] - cursor - bufferTicks;
-				speedFactor = 1.0 + Math.clamp(lagError * 0.25, -0.5, 0.5);
+				speedFactor = 1.0 + Math.clamp(lagError * 0.25, -0.5, 1.0);
 			}
 		} else {
 			restart(now, startX, startY, startZ, bufferTicks);
@@ -122,6 +129,19 @@ public final class EntityTrack {
 		z = shownZ;
 	}
 
+	/** Whether the last packet arrived noticeably later than due while the entity was moving. */
+	public boolean wasLate() {
+		return late;
+	}
+
+	private boolean lastSegmentMoved() {
+		if (size < 2) {
+			return false;
+		}
+		int from = (newest - 1) & MASK;
+		return Math.abs(xs[newest] - xs[from]) + Math.abs(ys[newest] - ys[from]) + Math.abs(zs[newest] - zs[from]) > 1.0e-4;
+	}
+
 	/** Whether the last packet arrived sooner than the server could have produced it. */
 	public boolean wasEarly() {
 		return early;
@@ -135,18 +155,36 @@ public final class EntityTrack {
 
 		double end = ticks[newest];
 		if (end - cursor > MAX_LAG_TICKS) {
+			// Far behind after a burst: skip ahead, but fold the jump into the error so it eases out.
+			locate(0.0, 0.0);
+			double beforeX = x;
+			double beforeY = y;
+			double beforeZ = z;
 			cursor = end - MAX_LAG_TICKS * 0.5;
+			locate(0.0, 0.0);
+			errorX += beforeX - x;
+			errorY += beforeY - y;
+			errorZ += beforeZ - z;
 		}
 		cursor = Math.min(cursor, end + extrapolationTicks);
 		locate(extrapolationTicks, maxExtrapolation);
 
-		double decay = Math.exp(-dt / ERROR_DECAY_SECONDS);
-		errorX *= decay;
-		errorY *= decay;
-		errorZ *= decay;
+		// Ease the error out, but never faster than an entity could plausibly move, so large corrections glide.
+		double length = Math.sqrt(errorX * errorX + errorY * errorY + errorZ * errorZ);
+		if (length > 0.0) {
+			double removed = Math.min(length * (1.0 - Math.exp(-dt / ERROR_DECAY_SECONDS)), MAX_CORRECTION_SPEED * dt);
+			double scale = (length - removed) / length;
+			errorX *= scale;
+			errorY *= scale;
+			errorZ *= scale;
+		}
 		x += errorX;
 		y += errorY;
 		z += errorZ;
+	}
+
+	public boolean sampledSince(long nanos) {
+		return lastAdvance > nanos;
 	}
 
 	/** Speed in blocks per server tick at the cursor, ignoring how fast those ticks are passing. */

@@ -40,7 +40,7 @@ public final class MiloConfig {
 		public int extrapolationMs = 150;
 		public double maxExtrapolationBlocks = 0.5;
 		/** Largest allowed distance between where an entity is drawn and its real hitbox. */
-		public double maxOffsetBlocks = 1.0;
+		public double maxOffsetBlocks = 3.0;
 	}
 
 	public static final class ContainerFeedback {
@@ -120,7 +120,7 @@ public final class MiloConfig {
 		entityBuffer.bufferMs = Math.clamp(entityBuffer.bufferMs, 50, 100);
 		entityBuffer.extrapolationMs = Math.clamp(entityBuffer.extrapolationMs, 0, 250);
 		entityBuffer.maxExtrapolationBlocks = clamp(entityBuffer.maxExtrapolationBlocks, 0.0, 1.0, 0.5);
-		entityBuffer.maxOffsetBlocks = clamp(entityBuffer.maxOffsetBlocks, 0.1, 3.0, 1.0);
+		entityBuffer.maxOffsetBlocks = clamp(entityBuffer.maxOffsetBlocks, 0.5, 5.0, 3.0);
 		containerFeedback.fadeMs = Math.clamp(containerFeedback.fadeMs, 100, 1000);
 		visualClock.skyMaxDriftSeconds = Math.clamp(visualClock.skyMaxDriftSeconds, 0, 120);
 		hud.x = clamp(hud.x, 0.0, 1.0, 0.0);

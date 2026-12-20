@@ -19,6 +19,9 @@ public final class ServerClock {
 	private double targetTps = 20.0;
 	private double jitterSeconds;
 	private double lateness;
+	private double lastSpacing;
+	private double spacingBefore;
+	private int spacings;
 	private final long[] stalls = new long[STALL_CAPACITY];
 	private int stallCount;
 
@@ -26,6 +29,7 @@ public final class ServerClock {
 		count = 0;
 		jitterSeconds = 0.0;
 		lateness = 0.0;
+		spacings = 0;
 		stallCount = 0;
 	}
 
@@ -45,6 +49,7 @@ public final class ServerClock {
 			}
 			if (ticks < 0 || ticks > 400) {
 				count = 0; // a different world
+				spacings = 0;
 			} else if (count > 1) {
 				measureIrregularity(ticks, (nanos - arrivals[count - 1]) / 1.0e9, nanos);
 			}
@@ -61,7 +66,16 @@ public final class ServerClock {
 
 	private void measureIrregularity(long ticks, double seconds, long nanos) {
 		double deviation = seconds - ticks / windowTps();
-		jitterSeconds += (Math.abs(deviation) - jitterSeconds) / 4.0;
+		// Seconds per 20 ticks. An interval only counts as jitter once the next one shows it was not a lasting change
+		// in tick rate: a rate change keeps the new spacing, while a late packet is followed by an early one.
+		double spacing = seconds * 20.0 / ticks;
+		if (spacings >= 2) {
+			double irregular = Math.min(Math.abs(lastSpacing - spacingBefore), Math.abs(lastSpacing - spacing));
+			jitterSeconds += (irregular * ticks / 20.0 - jitterSeconds) / 8.0;
+		}
+		spacingBefore = lastSpacing;
+		lastSpacing = spacing;
+		spacings++;
 		// A server tick slowdown makes packets late and keeps them late. A network stall makes one late and the
 		// next one early, because the data was already on its way.
 		if (lateness > LATE_SECONDS && deviation < -CATCH_UP_SECONDS) {
