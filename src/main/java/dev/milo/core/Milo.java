@@ -5,7 +5,12 @@ import dev.milo.features.block.BlockRevert;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import dev.milo.features.hit.HitFeedback;
 import dev.milo.hud.ConnectionHud;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.milo.hud.HudPositionScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -28,6 +33,13 @@ public final class Milo implements ClientModInitializer {
 		Feature.apply(config);
 
 		ConnectionHud.register();
+		KeyMapping moveHud = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.milo.move_hud", InputConstants.UNKNOWN.getValue(),
+				KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "milo"))));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (moveHud.consumeClick()) {
+				client.gui.setScreen(new HudPositionScreen(client.gui.screen()));
+			}
+		});
 		ClientPlayConnectionEvents.INIT.register((listener, client) -> {
 			CONNECTION.reset();
 			HitFeedback.clear();

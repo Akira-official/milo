@@ -173,7 +173,10 @@ public final class RigClient implements ClientModInitializer {
 				if (!client.player.containerMenu.getSlot(13).getItem().isEmpty()) { event("click-reverted"); burst("click", 9); step++; }
 			}
 			case 10 -> {
-				if (time > 94) { client.player.closeContainer(); step++; }
+				if (time > 94) { client.player.closeContainer(); openSettings(client); step++; }
+			}
+			case 11 -> {
+				if (time > 95) { screenshot("settings"); step++; }
 			}
 			default -> {
 				if (time > 96) {
@@ -183,6 +186,18 @@ public final class RigClient implements ClientModInitializer {
 					finished = true;
 				}
 			}
+		}
+	}
+
+	/** Opens Milo's settings screen if Milo and Cloth Config are both loaded, by reflection: the rig never links to Milo. */
+	private static void openSettings(Minecraft client) {
+		try {
+			Class<?> screen = Class.forName("dev.milo.config.MiloConfigScreen");
+			Object created = screen.getMethod("create", net.minecraft.client.gui.screens.Screen.class).invoke(null, (Object) null);
+			client.gui.setScreen((net.minecraft.client.gui.screens.Screen) created);
+			RigServer.LOGGER.info("RIG EVENT settings-opened");
+		} catch (ReflectiveOperationException | LinkageError e) {
+			RigServer.LOGGER.info("RIG settings screen not available: {}", e.toString());
 		}
 	}
 

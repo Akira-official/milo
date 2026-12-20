@@ -7,13 +7,24 @@
 	"license": "Apache-2.0",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["dev.milo.core.Milo"]
+		"client": [
+			"dev.milo.core.Milo"
+		],
+		"modmenu": [
+			"dev.milo.config.ModMenuIntegration"
+		]
 	},
-	"mixins": ["milo.mixins.json"],
+	"mixins": [
+		"milo.mixins.json"
+	],
 	"depends": {
 		"fabricloader": ">=${loader_version}",
 		"minecraft": "~${minecraft_version}",
 		"java": ">=${java_version}",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*",
+		"cloth-config": "*"
 	}
 }

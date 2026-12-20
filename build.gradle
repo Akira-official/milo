@@ -104,3 +104,23 @@ jar {
 		rename { "${it}_milo" }
 	}
 }
+
+// Mods used only for the compatibility run of the test rig (./gradlew copyCompatMods, then run-scenario.sh compat -Pcompat).
+configurations {
+	compatMods {
+		transitive = false
+	}
+}
+
+dependencies {
+	compatMods "maven.modrinth:sodium:mc26.4-0.9.4-fabric"
+	compatMods "maven.modrinth:lithium:mc26.4-0.27.1-fabric"
+	compatMods "maven.modrinth:iris:1.12.5+26.4.1-fabric"
+	compatMods "maven.modrinth:modmenu:${modmenu_version}"
+	compatMods "maven.modrinth:cloth-config:${cloth_config_version}"
+}
+
+tasks.register("copyCompatMods", Sync) {
+	from configurations.compatMods
+	into layout.projectDirectory.dir("rig-work/compat")
+}
