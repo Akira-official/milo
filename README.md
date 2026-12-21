@@ -1,75 +1,148 @@
-# Milo
+<p align="center">
+  <img src="docs/images/banner.svg" alt="Milo: server lag, smoothed out" width="100%">
+</p>
 
-Milo is a client-side Fabric mod for Minecraft **26.4.1** that makes a lagging server *look* smoother:
-entities keep moving when the server stutters, rejected actions ease back instead of snapping, and the sky
-keeps its pace. A small HUD shows measured ping and server TPS.
+<p align="center">
+  <img alt="Minecraft 26.4.1 and 26.4" src="https://img.shields.io/badge/Minecraft-26.4.1%20%7C%2026.4-3fb950">
+  <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric-dbd0b4">
+  <img alt="Client-side only" src="https://img.shields.io/badge/side-client%20only-58a6ff">
+  <img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue">
+</p>
 
-Everything Milo does is visual. **It never sends, changes, delays or reorders a packet.** The server and
-any anti-cheat see exactly the same traffic as from a vanilla client, and the server's state always wins.
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#is-it-safe-to-use-on-servers">Server safety</a> ·
+  <a href="#settings">Settings</a> ·
+  <a href="#honest-limitations">Limitations</a> ·
+  <a href="https://github.com/Akira-official/milo/issues/new/choose">Report a problem</a>
+</p>
+
+---
+
+**Milo** is a client-side Fabric mod that makes a laggy server *feel* smooth. Other players and mobs keep
+moving evenly instead of freezing and jumping. Your arrows, thrown items, chests and levers respond the moment
+you use them instead of one round trip later. The sky keeps its pace on a slow server. A small HUD shows
+your real ping and the server's real TPS.
+
+Everything Milo does happens on your screen only. **It never sends, changes, delays or reorders a single
+packet**, so the server and any anti-cheat see exactly what a vanilla client sends, and the server always
+has the final say.
+
+<p align="center">
+  <img src="docs/images/results.svg" alt="Measured with the test rig: frozen frames at 10 TPS drop from 47.6% to 0.04%, with jitter from 11.2% to 0%, sky back-jumps from 31.2 per minute to 0, and the hit flash appears after 2 ms instead of 259 ms" width="100%">
+</p>
+
+## How it works
+
+When you click, vanilla Minecraft sends the action to the server and mostly waits for the answer before
+showing anything. Milo shows the result straight away, while the very same packet travels to the server.
+When the answer comes back, Milo keeps what the server agrees with and smoothly puts back anything it refused.
+
+<p align="center">
+  <img src="docs/images/how-it-works.svg" alt="Timeline: vanilla shows your click after one round trip; with Milo you see it at once, and the server's answer keeps it or eases it back" width="100%">
+</p>
 
 ## Features
 
-Every feature has its own switch, in the settings screen and in `config/milo.json`.
+Every feature has its own switch in the settings screen and in `config/milo.json`, and all are on by default.
 
-| Feature | What you see | What it does not do |
-|---|---|---|
-| **Smooth block reverts** | When the server rejects a block you broke or placed, the block eases back over 150 ms instead of popping back in one frame. | It does not predict anything beyond what vanilla already predicts. |
-| **Smooth entity motion** | Other players, mobs and projectiles keep moving evenly when updates arrive late, bunched or at low TPS, instead of freezing and jumping. A playback buffer turns on only once uneven delivery is seen, and sizes itself from the measured jitter: 35 ms on a steady connection, up to 100 ms on a shaky one. An entity moving in a steady straight line keeps going for up to 100 ms when an update is late, which is what lets the buffer stay that small. Their swings, hurt flashes and sounds are delayed by the same buffer, so they line up with the movement. When updates stop, entities coast along their last direction for at most 150 ms and 0.5 blocks. | Hitboxes, targeting and collisions stay at the vanilla position. Only the drawn model is moved. |
-| **Inventory correction highlight** | Vanilla already shows your click immediately. When the server overrules it, the corrected slots flash amber, so a rejected click is noticeable. | Nothing is predicted beyond vanilla. |
-| **Visual clock** | At low TPS the sun, moon, clouds, weather, glints, beacon beams and walking animations keep normal speed. Without Milo they slow down and jump backwards about once a second. | Game time used by logic stays the server's. The drawn sky may drift at most 30 s (configurable) from server time, then eases back. |
-| **Instant hit feedback** | The hit sound and red flash (and crit particles) play when you attack, not one round trip later. If the server does not confirm the hit within 1.5 × ping + 100 ms (250–1000 ms), the flash ends early. | Knockback, damage and health are never faked. The server's own copy of the sound or crit is skipped, so nothing plays twice. |
-| **Instant projectiles** | Arrows, tridents, snowballs, eggs, ender pearls, splash and lingering potions and bottles o' enchanting appear and fly the moment you shoot or throw them, with their sound. When the server's projectile arrives one round trip later, it is hidden while it retraces the same flight, then takes over once both have landed, or at once if it went somewhere else. | The stand-in is created at the exact point where vanilla creates the real one on the server, so cooldowns, ammunition and charge are all vanilla's checks. It cannot hit, damage or teleport anything: it disappears where it hits. Crossbows and riptide are left to vanilla. |
-| **Instant containers** | Chests, trapped chests, barrels, ender chests and shulker boxes show their screen, sound and lid the moment you click. Your own inventory is shown at once; the container's contents appear when the server sends them. If the server does not open it, the picture fades and the lid closes. | It is only a picture drawn over the game: no screen or menu opens until the server's does, so your mouse look, movement and every packet are exactly as without Milo. Shulker lids are left to the server because they move the box's collision. |
-| **Instant block drops** | A broken block shows its drop at once. | Only after the server dropped exactly the same thing for that block and tool twice in a row, so random drops are never guessed. A refused break removes it at once; a different real drop replaces it. |
-| **Instant item toss** | An item you drop with the drop key flies at once, with vanilla's throw. | The real item takes over when it arrives. |
-| **Instant levers** | Levers flip and click at once, as doors, trapdoors, fence gates and buttons already do in vanilla. | Made inside vanilla's own block prediction, so the server's answer replaces it either way. Redstone it powers still reacts when the server says so. |
-| **Instant hunger bar** | The hunger bar fills the moment you finish eating. | Only the bar is drawn early. You stop eating, and the food is used up, when the server says so. |
-| **Smooth setbacks** | When the server pulls you back (an anti-cheat setback or a lag correction of up to 4 blocks), the view glides to the corrected spot over 120 ms instead of jumping. | Your real position is corrected at once and the server is answered exactly as vanilla answers it. Longer jumps are real teleports and are shown at once. |
-| **Lag notice** | A short notice at the top of the screen while the server runs below 75 % of its tick rate or sends nothing at all, so you know the lag is not your game. Works with the HUD off. | It never guesses: it appears only on measured slowness or silence, and a server deliberately set to a lower `/tick rate` is not called lagging. |
-| **Connection HUD** | Ping (average of the last 8 readings) and jitter, server TPS, the round-trip time of your last block action, stalls in the last minute, a 30-second bar graph of TPS and ping, and an overall grade (Lag: Low / Moderate / High) that covers both server and connection. Move it with the *Move connection HUD* key or from the settings. Hidden while F3 is open. | It sends no ping packets of its own. A value it has not measured yet shows as `-`. |
+### Smooth other players and mobs
 
-### Where the numbers come from
+| | |
+|---|---|
+| **Smooth entity motion** | Players, mobs and projectiles keep moving evenly when updates arrive late, bunched or at low TPS. A small playback buffer (35–100 ms, sized from your measured jitter) switches on only when delivery gets uneven. Entities walking in a straight line keep going through a late update. |
+| **Synced effects** | Swings, hurt flashes and sounds of other entities are delayed by the same buffer, so they line up with the smoothed movement. |
+| **Visual clock** | On a slow server the sun, moon, clouds, weather and walking animations keep normal speed instead of slowing down and jumping back. |
 
-* **Ping** is the latency the server reports for you in the player list. The server measures it with its
-  keep-alive packets, so it includes server-side delay. If you open the F3 network chart, its pong
-  measurements are used too.
-* **TPS** is measured from the server's time updates, which carry the game tick and arrive every 20 ticks.
-* **Jitter** is the variation in the spacing of those updates. A lasting change in TPS does not count as
-  jitter.
-* **Stalls** are updates that arrived late and were followed by one that arrived early: data held up in the
-  network, not a slow server.
-* **Packet loss** is not shown. Minecraft runs over TCP, so a client cannot observe lost packets, only
-  their delayed retransmission, which shows up as a stall.
+<p align="center">
+  <img src="docs/images/motion-low-tps.svg" alt="Recorded pig position at 10 TPS: vanilla stops and jumps, Milo moves evenly" width="100%">
+</p>
+
+<details>
+<summary><b>More recorded charts:</b> network jitter and the sky</summary>
+<br>
+<p align="center">
+  <img src="docs/images/motion-jitter.svg" alt="Recorded pig position with 120 ms jitter: vanilla stalls, Milo moves evenly" width="100%">
+  <img src="docs/images/clock-low-tps.svg" alt="Recorded drawn game time at 10 TPS: vanilla jumps back every two seconds, Milo keeps an even pace" width="100%">
+</p>
+</details>
+
+### Instant actions
+
+| | |
+|---|---|
+| **Instant projectiles** | Arrows, tridents, snowballs, eggs, ender pearls, potions and bottles o' enchanting fly the moment you shoot or throw them, with their sound. The server's real projectile takes over once it catches up. |
+| **Instant containers** | Chests, barrels, ender chests and shulker boxes show their screen, lid and sound on click. The contents fill in when the server sends them. |
+| **Instant hit feedback** | The hit sound, red flash and crit particles play when you attack, not one round trip later. |
+| **Instant block drops** | A broken block shows its drop at once, once the server has dropped exactly the same thing for that block and tool twice in a row. |
+| **Instant item toss** | Items you drop with the drop key fly at once. |
+| **Instant levers** | Levers flip and click at once, as doors, trapdoors and buttons already do in vanilla. |
+| **Instant hunger bar** | The bar fills the moment you finish eating. |
+
+### Smooth corrections
+
+| | |
+|---|---|
+| **Smooth block reverts** | A block the server refused grows back over 150 ms instead of popping back in one frame. |
+| **Smooth setbacks** | When the server pulls you back (up to 4 blocks), the view glides there over 120 ms instead of snapping. Your real position is corrected at once. |
+| **Inventory correction highlight** | Slots the server overruled flash amber, so a refused click is noticeable. |
+
+### Know what is lagging
+
+| | |
+|---|---|
+| **Connection HUD** | Ping and jitter, server TPS, the round-trip time of your last action, network stalls, a 30-second graph and an overall lag grade. Drag it anywhere with the *Move connection HUD* key. |
+| **Lag notice** | A short notice at the top of the screen while the server is running slow or sending nothing, so you know it is not your game. |
+
+Every number is measured, never estimated. Ping is the figure the server reports for you, TPS is measured
+from the server's time updates, and anything not measured yet shows as `-`. Packet loss is not shown:
+Minecraft runs over TCP, so a client cannot observe it.
 
 ## Install
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer for Minecraft 26.4.1.
-2. Put `milo-1.0.0+mc26.4.1.jar` and [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods` folder.
-3. Optional: install [Mod Menu](https://modrinth.com/mod/modmenu) and
-   [Cloth Config](https://modrinth.com/mod/cloth-config) for the in-game settings screen.
-   Without them, edit `config/milo.json`.
+1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
+2. Put the Milo jar and [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods` folder.
+   Use `milo-1.0.0+mc26.4.1.jar` for Minecraft 26.4.1 and `milo-1.0.0+mc26.4.jar` for 26.4.
+3. Optional: add [Mod Menu](https://modrinth.com/mod/modmenu) and [Cloth Config](https://modrinth.com/mod/cloth-config)
+   for the in-game settings screen.
 
-Java 25 is required, as for Minecraft 26.4.1 itself. Milo works on any server (vanilla, Paper, Spigot,
-Fabric) and needs nothing installed there.
+Java 25 is required, as for Minecraft 26.4 itself. Until the first release is published, build the jar
+yourself (see [Building](#building)).
 
-## Configuration
+## Is it safe to use on servers?
 
-`config/milo.json` is created on first launch. Values outside their range are clamped, and an unreadable
-file is renamed to `milo.json.broken` and replaced by defaults.
+* **Works everywhere.** Milo runs only on your game, so it works on vanilla, Paper, Spigot, Purpur and Fabric
+  servers and behind proxies like Velocity. The server needs nothing installed.
+* **Anti-cheat sees a vanilla client.** Milo sends exactly the packets vanilla sends, at the same moments.
+  This was checked by recording every packet the test server received with and without Milo.
+* **Server rules still apply.** Some competitive servers allow only approved mods. Milo is visual only, but
+  check the rules first. Like every Fabric client, your game tells the server it is "fabric" when it joins,
+  and a few strict servers refuse all modded clients for that.
+
+## Settings
+
+Open the settings from Mod Menu, or edit `config/milo.json`, which is created on first launch. Values
+outside their range are clamped, and an unreadable file is replaced by defaults (the old one is kept as
+`milo.json.broken`).
+
+<details>
+<summary><b>All settings</b></summary>
+<br>
 
 | Key | Default | Range |
 |---|---|---|
 | `blockRevert.enabled`, `.durationMs` | `true`, `150` | 50–400 ms |
 | `entityBuffer.enabled` | `true` | |
-| `entityBuffer.adaptive` | `true` | size the buffer from measured jitter (50–100 ms) |
+| `entityBuffer.adaptive` | `true` | size the buffer from measured jitter |
 | `entityBuffer.bufferMs` | `75` | 50–100 ms; used when `adaptive` is off |
 | `entityBuffer.alwaysOn` | `false` | buffer even when delivery is even |
 | `entityBuffer.players`, `.mobs`, `.projectiles` | `true` | |
 | `entityBuffer.extrapolationMs` | `150` | 0–250 ms |
 | `entityBuffer.maxExtrapolationBlocks` | `0.5` | 0–1 |
 | `entityBuffer.maxOffsetBlocks` | `3.0` | 0.5–5; safety limit from the vanilla position |
-| `entityBuffer.syncEffects` | `true` | delay swings, hurt flashes and entity sounds with the movement |
-| `entityBuffer.steadyPrediction` | `true` | straight-line run-on of up to 100 ms; lets the adaptive buffer go to 35 ms |
+| `entityBuffer.syncEffects` | `true` | delay swings, hurt flashes and sounds with the movement |
+| `entityBuffer.steadyPrediction` | `true` | straight-line run-on of up to 100 ms; lets the buffer go down to 35 ms |
 | `instant.projectiles`, `.containers`, `.blockDrops`, `.itemToss`, `.levers`, `.food` | `true` | |
 | `containerFeedback.enabled`, `.fadeMs` | `true`, `400` | 100–1000 ms |
 | `visualClock.enabled`, `.cloudsAndEffects`, `.sky`, `.mobLimbs` | `true` | |
@@ -81,79 +154,39 @@ file is renamed to `milo.json.broken` and replaced by defaults.
 | `hud.enabled`, `.background`, `.graph` | `true` | |
 | `hud.lagIndicator` | `true` | works with `hud.enabled` off |
 | `hud.x`, `hud.y` | `0`, `0` | 0–1, fraction of the screen |
-| `debug` | `false` | logs predictions made and rejected per feature every 10 s |
+| `debug` | `false` | logs predictions made and refused per feature every 10 s |
 
-If a feature throws an error, Milo logs it once and switches that feature off until the next launch. The
-rest keep working, and the game falls back to vanilla behaviour for that feature.
+</details>
+
+If a feature ever throws an error, Milo logs it once and switches only that feature off until the next
+launch. The rest keep working, and the game falls back to vanilla behaviour for that feature.
 
 ## Compatibility
 
-Tested together with Sodium 0.9.4, Lithium 0.27.1, Iris 1.12.5, Mod Menu 22.0.0-rc.3 and Cloth Config
-26.4.173: all of Milo's mixins applied and every measurement matched the run without them
-([docs/results.md](docs/results.md)).
+Tested together with Sodium, Lithium, Iris, Mod Menu and Cloth Config: every Milo hook applied and every
+measurement matched the run without them ([docs/results.md](docs/results.md)).
 
-Known conflicts and caveats:
-
-* Other mods that change entity interpolation or "smooth" entity movement (for example entity culling or
-  interpolation tweaks that replace `InterpolationHandler`) can stack with Milo's buffer. Turn one of them off.
-* Mods that replace the sky or time rendering may ignore the visual clock.
-* Shader packs that animate from their own world-time uniform are not covered by the visual clock.
+* Other mods that smooth or replace entity interpolation can stack with Milo's buffer. Turn one of them off.
+* Mods that replace the sky or time rendering, and shader packs that animate from their own world-time value,
+  may ignore the visual clock.
 
 ## Honest limitations
 
-* **Java 25, not 21.** Minecraft 26.4.1 itself requires Java 25, so the mod targets it too.
-* **Drawn position vs. hitbox.** While the entity buffer is active, a fast-moving entity can be drawn up
-  to about 75 ms behind its hitbox. This is the trade the buffer makes. Turn it off for competitive PvP.
-* **Instant projectiles are a prediction of a random throw.** Vanilla adds a little random spread to every
-  shot, so the stand-in and the real projectile can land a few tenths of a block apart; the stand-in then glides
-  onto the real one. If the real one hits something the stand-in missed (or the other way round), you see the
-  real result one round trip later, as in vanilla. While the stand-in flies, the real one is hidden.
-* **Instant containers show the screen, not the contents.** What is inside a chest only the server knows. On
-  servers whose "chests" are menus of a different size, the real screen simply replaces the picture.
-* **Instant drops are learned per session** and forgotten when you leave the server.
-* **Synced effects add the buffer's delay** (35–100 ms, only while the buffer is active) to other entities'
-  swings and hurt flashes, never to your own.
-* **Smooth setbacks move only the view.** For the 120 ms of the glide the camera is a little behind your real
-  position, which is where you collide and aim from. Turn it off if you want every setback raw.
-* **Server catch-up.** When a stalled server sends a second or more of movement at once, Milo glides
-  through it quickly (briefly up to about 20 blocks/s) instead of teleporting. A turn the entity made
-  during the stall is compressed into that glide.
-* **Ping** is the server's figure and is refreshed only as often as the server sends player-list updates.
-* **The sky can run ahead** of server time while the server is slow, by at most `skyMaxDriftSeconds`.
-  Clocks and daylight sensors still follow the server.
-* **`/tick` commands**: Milo compares against the server's own target rate, so a deliberate `/tick rate`
-  is not treated as lag, and a game frozen with `/tick freeze` stays frozen.
-
-## Test it yourself
-
-`tools/play.sh` starts a local test server with a web control panel, then opens the game and joins it.
-
-```powershell
-bash tools/play.sh
-```
-
-The first time, accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the test server with
-`echo eula=true > rig-work/server/eula.txt`.
-
-The panel opens at <http://127.0.0.1:8765/>. Everything applies instantly while you play:
-
-* **Tick rate**, 1–20 TPS. The server really runs that slowly, like an overloaded server.
-* **Delay** each way and **jitter**, applied by a proxy between the game and the server.
-* One-off **lag spikes** (freeze the server 2 or 5 s) and **network stalls** (1 or 3 s).
-* Presets such as *Bad wifi* or *Laggy server*, a walking pig, wandering mobs, a switch that makes the
-  server refuse block breaks and places, and a chest that refuses clicks.
-
-To feel the difference, play once with Milo and once without, using the same settings:
-
-```powershell
-bash tools/play.sh vanilla
-```
-
-Closing the game stops the server.
-
-To test against **Paper** instead, put a Paper 26.4.1 jar in `rig-work/paper` and run
-`bash tools/play-paper.sh`. A small development plugin (`tools/paper-lag`, not part of Milo) gives Paper
-the same panel and lag controls.
+* **Drawn position vs. hitbox.** While the entity buffer is on, a fast entity can be drawn up to about 100 ms
+  behind its hitbox. Turn the buffer off for competitive PvP.
+* **Projectiles are a prediction of a random throw.** Vanilla adds a little random spread to every shot, so
+  the stand-in and the real projectile can land a few tenths of a block apart; the stand-in then glides onto
+  the real one. If the real one hits something the stand-in missed, you see that one round trip later, as in
+  vanilla. The stand-in itself never hits or damages anything. Crossbows and riptide are left to vanilla.
+* **Containers show the screen, not the contents.** Only the server knows what is inside. On servers whose
+  chests open custom menus, the real menu simply replaces the picture. Shulker lids are left to the server,
+  because the lid changes the box's collision.
+* **Learned drops** are forgotten when you leave the server.
+* **Smooth setbacks move only the view**, for 120 ms. You collide and aim from your real position.
+* **Server catch-up.** When a stalled server sends a second or more of movement at once, Milo glides through
+  it quickly (briefly up to about 20 blocks/s) instead of teleporting.
+* **The sky can run ahead** of server time by at most 30 s on a slow server. Clocks and daylight sensors
+  still follow the server.
 
 ## Building
 
@@ -161,7 +194,29 @@ the same panel and lag controls.
 ./gradlew build
 ```
 
-The jar is written to `build/libs/`. `docs/results.md` explains how to run the measurement rig.
+The jar is written to `build/libs/`. For Minecraft 26.4 instead of 26.4.1:
+
+```powershell
+./gradlew build "-Pminecraft_version=26.4" "-Pfabric_api_version=0.169.4+26.4"
+```
+
+## Test it yourself
+
+`tools/play.sh` starts a local test server with a web control panel, then opens the game and joins it. In
+the panel (<http://127.0.0.1:8765/>) you can lower the server's TPS, add delay and jitter, freeze the server,
+spawn walking mobs and make the server refuse your actions, all while you play.
+
+```powershell
+bash tools/play.sh           # with Milo
+bash tools/play.sh vanilla   # the same, without Milo
+bash tools/play-paper.sh     # against a Paper server (put a Paper 26.4.1 jar in rig-work/paper)
+```
+
+The first time, accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the test server with
+`echo eula=true > rig-work/server/eula.txt`. How the measurements were made is in
+[docs/results.md](docs/results.md), and what vanilla already predicts on its own is in
+[docs/vanilla-audit.md](docs/vanilla-audit.md). The charts in this README are drawn from those recordings by
+`node tools/readme-images.js`.
 
 ## Reporting problems and ideas
 
@@ -171,5 +226,4 @@ For crashes, please attach `logs/latest.log` or the file from `crash-reports/`.
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
-Copyright 2026 Akira-official.
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Copyright 2026 Akira-official.
