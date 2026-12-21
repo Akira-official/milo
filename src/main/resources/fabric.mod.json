@@ -4,6 +4,14 @@
 	"version": "${version}",
 	"name": "Milo",
 	"description": "Makes server lag feel smoother. Client-side and visual only: it never changes what the server receives.",
+	"authors": [
+		"Akira-official"
+	],
+	"contact": {
+		"homepage": "https://github.com/Akira-official/milo",
+		"sources": "https://github.com/Akira-official/milo",
+		"issues": "https://github.com/Akira-official/milo/issues"
+	},
 	"license": "Apache-2.0",
 	"environment": "client",
 	"entrypoints": {

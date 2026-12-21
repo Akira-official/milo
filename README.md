@@ -163,6 +163,13 @@ the same panel and lag controls.
 
 The jar is written to `build/libs/`. `docs/results.md` explains how to run the measurement rig.
 
+## Reporting problems and ideas
+
+Found a bug, a crash, or something that looks off? [Open an issue](https://github.com/Akira-official/milo/issues/new/choose)
+and pick **Bug report**. Ideas for making more things feel smooth are welcome too: pick **Feature idea**.
+For crashes, please attach `logs/latest.log` or the file from `crash-reports/`.
+
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Copyright 2026 Akira-official.

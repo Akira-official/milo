@@ -1,0 +1,20 @@
+name: Feature idea
+description: Suggest something Milo could make feel smoother.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Milo has one hard rule: it never changes what the server receives. Ideas that need
+        extra or changed packets can't be added, but please share them anyway if you're unsure.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What feels laggy today, and how it should feel instead.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else

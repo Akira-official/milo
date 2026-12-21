@@ -1,0 +1,66 @@
+name: Bug report
+description: Something in Milo looks wrong, breaks, or crashes the game.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The more of this you fill in, the faster it gets fixed.
+        Crash? Please attach the crash report from `crash-reports/` or `logs/latest.log`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: Step by step, if you can.
+      placeholder: |
+        1. Join a server with about 200 ms ping
+        2. Throw a snowball
+        3. ...
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Which feature?
+      options:
+        - Smooth entity motion
+        - Hit feedback
+        - Instant projectiles
+        - Instant containers
+        - Instant block drops / item toss
+        - Levers / hunger bar
+        - Setback smoothing
+        - HUD (ping, TPS, graph, lag notice)
+        - Settings screen / config
+        - Crash or not loading
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Milo and Minecraft versions
+      placeholder: Milo 1.0.0, Minecraft 26.4.1, Fabric Loader 0.20.1
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server type and your ping
+      placeholder: Paper, about 150 ms
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: The list of jars in your mods folder, if it's not just Milo and Fabric API.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or crash report
+      description: Paste or drag the file here.
+      render: text
