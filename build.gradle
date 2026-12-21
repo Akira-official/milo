@@ -64,6 +64,13 @@ loom {
 				vmArg '-Dfabric.debug.disableModIds=milo'
 			}
 		}
+		auditClient {
+			client()
+			name = 'Mixin audit'
+			source sourceSets.rig
+			runDir = 'rig-work/audit'
+			vmArgs '-Xmx2G', '-Dmilo.audit=true', '-Drig.manual=true', '-Dmixin.debug.verify=true'
+		}
 		rigClient {
 			client()
 			name = 'Rig client'

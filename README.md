@@ -14,10 +14,16 @@ Every feature has its own switch, in the settings screen and in `config/milo.jso
 | Feature | What you see | What it does not do |
 |---|---|---|
 | **Smooth block reverts** | When the server rejects a block you broke or placed, the block eases back over 150 ms instead of popping back in one frame. | It does not predict anything beyond what vanilla already predicts. |
-| **Smooth entity motion** | Other players, mobs and projectiles keep moving evenly when updates arrive late, bunched or at low TPS, instead of freezing and jumping. A playback buffer turns on only once uneven delivery is seen, and sizes itself from the measured jitter: 50 ms on a steady connection, up to 100 ms on a shaky one. When updates stop, entities coast along their last direction for at most 150 ms and 0.5 blocks. | Hitboxes, targeting and collisions stay at the vanilla position. Only the drawn model is moved. |
+| **Smooth entity motion** | Other players, mobs and projectiles keep moving evenly when updates arrive late, bunched or at low TPS, instead of freezing and jumping. A playback buffer turns on only once uneven delivery is seen, and sizes itself from the measured jitter: 35 ms on a steady connection, up to 100 ms on a shaky one. An entity moving in a steady straight line keeps going for up to 100 ms when an update is late, which is what lets the buffer stay that small. Their swings, hurt flashes and sounds are delayed by the same buffer, so they line up with the movement. When updates stop, entities coast along their last direction for at most 150 ms and 0.5 blocks. | Hitboxes, targeting and collisions stay at the vanilla position. Only the drawn model is moved. |
 | **Inventory correction highlight** | Vanilla already shows your click immediately. When the server overrules it, the corrected slots flash amber, so a rejected click is noticeable. | Nothing is predicted beyond vanilla. |
 | **Visual clock** | At low TPS the sun, moon, clouds, weather, glints, beacon beams and walking animations keep normal speed. Without Milo they slow down and jump backwards about once a second. | Game time used by logic stays the server's. The drawn sky may drift at most 30 s (configurable) from server time, then eases back. |
 | **Instant hit feedback** | The hit sound and red flash (and crit particles) play when you attack, not one round trip later. If the server does not confirm the hit within 1.5 × ping + 100 ms (250–1000 ms), the flash ends early. | Knockback, damage and health are never faked. The server's own copy of the sound or crit is skipped, so nothing plays twice. |
+| **Instant projectiles** | Arrows, tridents, snowballs, eggs, ender pearls, splash and lingering potions and bottles o' enchanting appear and fly the moment you shoot or throw them, with their sound. When the server's projectile arrives one round trip later, it is hidden while it retraces the same flight, then takes over once both have landed, or at once if it went somewhere else. | The stand-in is created at the exact point where vanilla creates the real one on the server, so cooldowns, ammunition and charge are all vanilla's checks. It cannot hit, damage or teleport anything: it disappears where it hits. Crossbows and riptide are left to vanilla. |
+| **Instant containers** | Chests, trapped chests, barrels, ender chests and shulker boxes show their screen, sound and lid the moment you click. Your own inventory is shown at once; the container's contents appear when the server sends them. If the server does not open it, the picture fades and the lid closes. | It is only a picture drawn over the game: no screen or menu opens until the server's does, so your mouse look, movement and every packet are exactly as without Milo. Shulker lids are left to the server because they move the box's collision. |
+| **Instant block drops** | A broken block shows its drop at once. | Only after the server dropped exactly the same thing for that block and tool twice in a row, so random drops are never guessed. A refused break removes it at once; a different real drop replaces it. |
+| **Instant item toss** | An item you drop with the drop key flies at once, with vanilla's throw. | The real item takes over when it arrives. |
+| **Instant levers** | Levers flip and click at once, as doors, trapdoors, fence gates and buttons already do in vanilla. | Made inside vanilla's own block prediction, so the server's answer replaces it either way. Redstone it powers still reacts when the server says so. |
+| **Instant hunger bar** | The hunger bar fills the moment you finish eating. | Only the bar is drawn early. You stop eating, and the food is used up, when the server says so. |
 | **Smooth setbacks** | When the server pulls you back (an anti-cheat setback or a lag correction of up to 4 blocks), the view glides to the corrected spot over 120 ms instead of jumping. | Your real position is corrected at once and the server is answered exactly as vanilla answers it. Longer jumps are real teleports and are shown at once. |
 | **Lag notice** | A short notice at the top of the screen while the server runs below 75 % of its tick rate or sends nothing at all, so you know the lag is not your game. Works with the HUD off. | It never guesses: it appears only on measured slowness or silence, and a server deliberately set to a lower `/tick rate` is not called lagging. |
 | **Connection HUD** | Ping (average of the last 8 readings) and jitter, server TPS, the round-trip time of your last block action, stalls in the last minute, a 30-second bar graph of TPS and ping, and an overall grade (Lag: Low / Moderate / High) that covers both server and connection. Move it with the *Move connection HUD* key or from the settings. Hidden while F3 is open. | It sends no ping packets of its own. A value it has not measured yet shows as `-`. |
@@ -62,6 +68,9 @@ file is renamed to `milo.json.broken` and replaced by defaults.
 | `entityBuffer.extrapolationMs` | `150` | 0–250 ms |
 | `entityBuffer.maxExtrapolationBlocks` | `0.5` | 0–1 |
 | `entityBuffer.maxOffsetBlocks` | `3.0` | 0.5–5; safety limit from the vanilla position |
+| `entityBuffer.syncEffects` | `true` | delay swings, hurt flashes and entity sounds with the movement |
+| `entityBuffer.steadyPrediction` | `true` | straight-line run-on of up to 100 ms; lets the adaptive buffer go to 35 ms |
+| `instant.projectiles`, `.containers`, `.blockDrops`, `.itemToss`, `.levers`, `.food` | `true` | |
 | `containerFeedback.enabled`, `.fadeMs` | `true`, `400` | 100–1000 ms |
 | `visualClock.enabled`, `.cloudsAndEffects`, `.sky`, `.mobLimbs` | `true` | |
 | `visualClock.skyMaxDriftSeconds` | `30` | 0–120 s |
@@ -95,6 +104,15 @@ Known conflicts and caveats:
 * **Java 25, not 21.** Minecraft 26.4.1 itself requires Java 25, so the mod targets it too.
 * **Drawn position vs. hitbox.** While the entity buffer is active, a fast-moving entity can be drawn up
   to about 75 ms behind its hitbox. This is the trade the buffer makes. Turn it off for competitive PvP.
+* **Instant projectiles are a prediction of a random throw.** Vanilla adds a little random spread to every
+  shot, so the stand-in and the real projectile can land a few tenths of a block apart; the stand-in then glides
+  onto the real one. If the real one hits something the stand-in missed (or the other way round), you see the
+  real result one round trip later, as in vanilla. While the stand-in flies, the real one is hidden.
+* **Instant containers show the screen, not the contents.** What is inside a chest only the server knows. On
+  servers whose "chests" are menus of a different size, the real screen simply replaces the picture.
+* **Instant drops are learned per session** and forgotten when you leave the server.
+* **Synced effects add the buffer's delay** (35–100 ms, only while the buffer is active) to other entities'
+  swings and hurt flashes, never to your own.
 * **Smooth setbacks move only the view.** For the 120 ms of the glide the camera is a little behind your real
   position, which is where you collide and aim from. Turn it off if you want every setback raw.
 * **Server catch-up.** When a stalled server sends a second or more of movement at once, Milo glides

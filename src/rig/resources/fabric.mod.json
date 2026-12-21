@@ -6,7 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"server": ["dev.milo.rig.RigServer"],
-		"client": ["dev.milo.rig.RigClient"]
+		"client": ["dev.milo.rig.RigClient", "dev.milo.rig.MixinAudit"]
 	},
 	"mixins": ["milo_rig.mixins.json"]
 }
