@@ -49,7 +49,7 @@ Every feature has its own switch in the settings screen and in `config/milo.json
 
 ### Smooth other players and mobs
 
-| | |
+| Feature | What you get |
 |---|---|
 | **Smooth entity motion** | Players, mobs and projectiles keep moving evenly when updates arrive late, bunched or at low TPS. A small playback buffer (35–100 ms, sized from your measured jitter) switches on only when delivery gets uneven. Entities walking in a straight line keep going through a late update. |
 | **Synced effects** | Swings, hurt flashes and sounds of other entities are delayed by the same buffer, so they line up with the smoothed movement. |
@@ -70,7 +70,7 @@ Every feature has its own switch in the settings screen and in `config/milo.json
 
 ### Instant actions
 
-| | |
+| Feature | What you get |
 |---|---|
 | **Instant projectiles** | Arrows, tridents, snowballs, eggs, ender pearls, potions and bottles o' enchanting fly the moment you shoot or throw them, with their sound. The server's real projectile takes over once it catches up. |
 | **Instant containers** | Chests, barrels, ender chests and shulker boxes show their screen, lid and sound on click. The contents fill in when the server sends them. |
@@ -82,7 +82,7 @@ Every feature has its own switch in the settings screen and in `config/milo.json
 
 ### Smooth corrections
 
-| | |
+| Feature | What you get |
 |---|---|
 | **Smooth block reverts** | A block the server refused grows back over 150 ms instead of popping back in one frame. |
 | **Smooth setbacks** | When the server pulls you back (up to 4 blocks), the view glides there over 120 ms instead of snapping. Your real position is corrected at once. |
@@ -90,7 +90,7 @@ Every feature has its own switch in the settings screen and in `config/milo.json
 
 ### Know what is lagging
 
-| | |
+| Feature | What you get |
 |---|---|
 | **Connection HUD** | Ping and jitter, server TPS, the round-trip time of your last action, network stalls, a 30-second graph and an overall lag grade. Drag it anywhere with the *Move connection HUD* key. |
 | **Lag notice** | A short notice at the top of the screen while the server is running slow or sending nothing, so you know it is not your game. |
