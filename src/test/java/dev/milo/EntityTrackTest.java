@@ -158,4 +158,79 @@ class EntityTrackTest {
 		track.sample(clock[0], 20, 0, 0);
 		assertEquals(500, track.x, 1e-6);
 	}
+
+	private static final long TICK = 50_000_000L;
+
+	/** Feeds packets of three ticks each, on time, along the given per-tick steps; returns the time of the last packet. */
+	private static long feed(EntityTrack track, double[][] steps, int packets) {
+		double x = 0;
+		double z = 0;
+		long now = 0;
+		for (int p = 0; p < packets; p++) {
+			now = p * 3 * TICK;
+			track.beginPacket(now, x, 64, z, 3, BUFFER, 20.0);
+			double[] step = steps[p % steps.length];
+			for (int s = 1; s <= 3; s++) {
+				x += step[0];
+				z += step[1];
+				track.step(1, x, 64, z);
+			}
+			track.endPacket();
+			for (long t = now; t < now + 3 * TICK; t += FRAME) {
+				track.sample(t, 20.0, 0.0, 0.5, 0.0);
+			}
+		}
+		return now;
+	}
+
+	@Test
+	void straightMoverRunsOnThroughALatePacket() {
+		double[][] straight = {{SPEED, 0}};
+		EntityTrack held = new EntityTrack();
+		EntityTrack steady = new EntityTrack();
+		long last = feed(held, straight, 8);
+		feed(steady, straight, 8);
+		assertTrue(steady.isSteady());
+		double lastX = 8 * 3 * SPEED;
+		// The next packet is 4 ticks late: sample well past the end of the data.
+		long late = last + 3 * TICK + (long) (BUFFER * TICK) + 2 * TICK;
+		for (long t = last + 3 * TICK; t <= late; t += FRAME) {
+			held.sample(t, 20.0, 0.0, 0.5, 0.0);
+			steady.sample(t, 20.0, 0.0, 0.5, 2.0);
+		}
+		assertEquals(lastX, held.x, 1e-9, "without steady prediction the entity stops at its last update");
+		assertTrue(steady.x > lastX + SPEED, "a steady mover keeps going: " + steady.x);
+		assertTrue(steady.x <= lastX + 2 * SPEED + 1e-9, "but never more than the allowed run-on: " + steady.x);
+	}
+
+	@Test
+	void turningMoverDoesNotRunOn() {
+		double[][] zigzag = {{SPEED, 0}, {0, SPEED}};
+		EntityTrack track = new EntityTrack();
+		long last = feed(track, zigzag, 8);
+		org.junit.jupiter.api.Assertions.assertFalse(track.isSteady());
+		double endX = 4 * 3 * SPEED;
+		double endZ = 4 * 3 * SPEED;
+		for (long t = last + 3 * TICK; t <= last + 10 * TICK; t += FRAME) {
+			track.sample(t, 20.0, 0.0, 0.5, 2.0);
+		}
+		assertEquals(endX, track.x, 1e-9);
+		assertEquals(endZ, track.z, 1e-9);
+	}
+
+	@Test
+	void speedChangeIsNotSteady() {
+		double[][] speeding = {{SPEED, 0}, {SPEED * 2, 0}};
+		EntityTrack track = new EntityTrack();
+		feed(track, speeding, 6);
+		org.junit.jupiter.api.Assertions.assertFalse(track.isSteady());
+	}
+
+	@Test
+	void standingStillIsNotSteady() {
+		double[][] still = {{0, 0}};
+		EntityTrack track = new EntityTrack();
+		feed(track, still, 6);
+		org.junit.jupiter.api.Assertions.assertFalse(track.isSteady());
+	}
 }

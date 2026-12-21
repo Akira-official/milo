@@ -1,5 +1,20 @@
 package dev.milo.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.milo.features.instant.ContainerPreview;
+import dev.milo.features.instant.ItemGhosts;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.milo.core.Feature;
 import dev.milo.core.Milo;
@@ -21,7 +36,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Observes the player's actions. Nothing here changes what vanilla sends or when. */
+/**
+ * Observes the player's actions and shows their results early. Nothing here changes what vanilla sends or when.
+ */
 @Mixin(MultiPlayerGameMode.class)
 abstract class MultiPlayerGameModeMixin {
 	private static final String SEND = "Lnet/minecraft/client/multiplayer/ClientPacketListener;send(Lnet/minecraft/network/protocol/Packet;)V";
@@ -61,5 +78,56 @@ abstract class MultiPlayerGameModeMixin {
 		} catch (Throwable t) {
 			Feature.CONTAINER_FEEDBACK.fail(t);
 		}
+	}
+
+	@WrapOperation(method = "dropItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;removeFromSelected(Z)Lnet/minecraft/world/item/ItemStack;"))
+	private ItemStack milo$tossAtOnce(Inventory inventory, boolean all, Operation<ItemStack> original, @Local(argsOnly = true) LocalPlayer player) {
+		ItemStack removed = original.call(inventory, all);
+		if (!removed.isEmpty() && Feature.INSTANT_TOSS.active()) {
+			try {
+				ItemGhosts.onToss(player, removed);
+			} catch (Throwable t) {
+				Feature.INSTANT_TOSS.fail(t);
+			}
+		}
+		return removed;
+	}
+
+	@Unique
+	private BlockState milo$breaking;
+
+	@Inject(method = "destroyBlock", at = @At("HEAD"))
+	private void milo$rememberBroken(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+		Minecraft minecraft = Minecraft.getInstance();
+		milo$breaking = minecraft.level == null ? null : minecraft.level.getBlockState(pos);
+	}
+
+	@Inject(method = "destroyBlock", at = @At("RETURN"))
+	private void milo$dropAtOnce(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+		BlockState state = milo$breaking;
+		milo$breaking = null;
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (!cir.getReturnValueZ() || state == null || player == null || player.getAbilities().instabuild || !Feature.INSTANT_DROPS.active()) {
+			return;
+		}
+		try {
+			ItemGhosts.onBreak(player, pos, state);
+		} catch (Throwable t) {
+			Feature.INSTANT_DROPS.fail(t);
+		}
+	}
+
+	@WrapOperation(method = "performUseItemOn", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/level/block/state/BlockState;useWithoutItem(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
+	private InteractionResult milo$previewContainer(BlockState state, Level level, Player player, BlockHitResult hit, Operation<InteractionResult> original) {
+		InteractionResult result = original.call(state, level, player, hit);
+		if (result.consumesAction() && level.isClientSide() && Feature.INSTANT_CONTAINERS.active()) {
+			try {
+				ContainerPreview.onUse(level, player, hit.getBlockPos(), state);
+			} catch (Throwable t) {
+				Feature.INSTANT_CONTAINERS.fail(t);
+			}
+		}
+		return result;
 	}
 }

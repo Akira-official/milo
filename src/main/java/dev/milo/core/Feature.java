@@ -15,6 +15,14 @@ public enum Feature {
 	VISUAL_CLOCK(c -> c.visualClock.enabled),
 	HIT_FEEDBACK(c -> c.hitFeedback.enabled),
 	RUBBER_BAND(c -> c.rubberBand.enabled),
+	INSTANT_PROJECTILES(c -> c.instant.projectiles),
+	INSTANT_CONTAINERS(c -> c.instant.containers),
+	INSTANT_DROPS(c -> c.instant.blockDrops),
+	INSTANT_TOSS(c -> c.instant.itemToss),
+	INSTANT_LEVERS(c -> c.instant.levers),
+	INSTANT_FOOD(c -> c.instant.food),
+	SYNC_EFFECTS(c -> c.entityBuffer.enabled && c.entityBuffer.syncEffects),
+	STEADY_PREDICTION(c -> c.entityBuffer.enabled && c.entityBuffer.steadyPrediction),
 	HUD(c -> c.hud.enabled),
 	LAG_INDICATOR(c -> c.hud.lagIndicator);
 

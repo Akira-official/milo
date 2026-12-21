@@ -84,5 +84,22 @@
 	"milo.config.hud.graph": "History graph",
 	"milo.config.hud.graph.tooltip": "Bars for the last 30 seconds of server TPS and ping.",
 	"milo.config.hud.lagIndicator": "Lag notice",
-	"milo.config.hud.lagIndicator.tooltip": "A short notice at the top of the screen while the server is lagging or sends nothing. Works with the HUD off."
+	"milo.config.hud.lagIndicator.tooltip": "A short notice at the top of the screen while the server is lagging or sends nothing. Works with the HUD off.",
+	"milo.config.instant": "Instant actions",
+	"milo.config.instant.projectiles": "Instant projectiles",
+	"milo.config.instant.projectiles.tooltip": "Arrows, tridents, snowballs, eggs, ender pearls, potions and bottles o' enchanting fly the moment you throw them. The server's own projectile takes over once it catches up, or at once if it went elsewhere. Crossbows are left to vanilla.",
+	"milo.config.instant.containers": "Instant containers",
+	"milo.config.instant.containers.tooltip": "Chests, barrels, ender chests and shulker boxes show their screen the moment you click. Their contents appear when the server sends them. Until then it is only a picture: the game and what it sends are exactly as without Milo.",
+	"milo.config.instant.blockDrops": "Instant block drops",
+	"milo.config.instant.blockDrops.tooltip": "A broken block shows its drop at once, but only after the server has dropped exactly the same thing for that block and tool twice in a row. Random drops are never guessed.",
+	"milo.config.instant.itemToss": "Instant item toss",
+	"milo.config.instant.itemToss.tooltip": "An item you drop flies at once instead of one round trip later.",
+	"milo.config.instant.levers": "Instant levers",
+	"milo.config.instant.levers.tooltip": "Levers flip and click at once, as doors and buttons already do. If the server disagrees, it is put back.",
+	"milo.config.instant.food": "Instant hunger bar",
+	"milo.config.instant.food.tooltip": "The hunger bar fills the moment you finish eating. You still stop eating when the server says so.",
+	"milo.config.entityBuffer.syncEffects": "Sync swings and hits",
+	"milo.config.entityBuffer.syncEffects.tooltip": "Delays other players' and mobs' swings, hurt flashes and sounds by the same small buffer as their movement, so they line up.",
+	"milo.config.entityBuffer.steadyPrediction": "Steady prediction",
+	"milo.config.entityBuffer.steadyPrediction.tooltip": "Entities moving in a steady straight line keep going for up to 100 ms when an update is late. This lets the adaptive buffer go down to 35 ms."
 }

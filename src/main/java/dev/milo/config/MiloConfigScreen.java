@@ -43,6 +43,8 @@ public final class MiloConfigScreen {
 		entity.addEntry(e.slider("entityBuffer.extrapolationMs", eb.extrapolationMs, ebd.extrapolationMs, 0, 250, "ms", v -> eb.extrapolationMs = v));
 		entity.addEntry(e.number("entityBuffer.maxExtrapolationBlocks", eb.maxExtrapolationBlocks, ebd.maxExtrapolationBlocks, 0.0, 1.0, v -> eb.maxExtrapolationBlocks = v));
 		entity.addEntry(e.number("entityBuffer.maxOffsetBlocks", eb.maxOffsetBlocks, ebd.maxOffsetBlocks, 0.5, 5.0, v -> eb.maxOffsetBlocks = v));
+		entity.addEntry(e.toggle("entityBuffer.syncEffects", eb.syncEffects, ebd.syncEffects, v -> eb.syncEffects = v));
+		entity.addEntry(e.toggle("entityBuffer.steadyPrediction", eb.steadyPrediction, ebd.steadyPrediction, v -> eb.steadyPrediction = v));
 
 		ConfigCategory container = builder.getOrCreateCategory(Component.translatable("milo.config.containerFeedback"));
 		container.addEntry(e.toggle("containerFeedback.enabled", config.containerFeedback.enabled, defaults.containerFeedback.enabled, v -> config.containerFeedback.enabled = v));
@@ -64,6 +66,14 @@ public final class MiloConfigScreen {
 		hit.addEntry(e.toggle("hitFeedback.sound", hf.sound, hfd.sound, v -> hf.sound = v));
 		hit.addEntry(e.toggle("hitFeedback.flash", hf.flash, hfd.flash, v -> hf.flash = v));
 		hit.addEntry(e.toggle("hitFeedback.critParticles", hf.critParticles, hfd.critParticles, v -> hf.critParticles = v));
+
+		ConfigCategory instant = builder.getOrCreateCategory(Component.translatable("milo.config.instant"));
+		instant.addEntry(e.toggle("instant.projectiles", config.instant.projectiles, defaults.instant.projectiles, v -> config.instant.projectiles = v));
+		instant.addEntry(e.toggle("instant.containers", config.instant.containers, defaults.instant.containers, v -> config.instant.containers = v));
+		instant.addEntry(e.toggle("instant.blockDrops", config.instant.blockDrops, defaults.instant.blockDrops, v -> config.instant.blockDrops = v));
+		instant.addEntry(e.toggle("instant.itemToss", config.instant.itemToss, defaults.instant.itemToss, v -> config.instant.itemToss = v));
+		instant.addEntry(e.toggle("instant.levers", config.instant.levers, defaults.instant.levers, v -> config.instant.levers = v));
+		instant.addEntry(e.toggle("instant.food", config.instant.food, defaults.instant.food, v -> config.instant.food = v));
 
 		ConfigCategory camera = builder.getOrCreateCategory(Component.translatable("milo.config.rubberBand"));
 		camera.addEntry(e.toggle("rubberBand.enabled", config.rubberBand.enabled, defaults.rubberBand.enabled, v -> config.rubberBand.enabled = v));

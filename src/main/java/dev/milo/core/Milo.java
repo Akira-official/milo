@@ -8,6 +8,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import dev.milo.features.hit.HitFeedback;
 import dev.milo.hud.ConnectionHud;
 import dev.milo.hud.LagIndicator;
+import dev.milo.features.instant.ContainerPreview;
+import dev.milo.features.instant.FoodPreview;
+import dev.milo.features.instant.Ghosts;
+import dev.milo.features.instant.Instant;
+import dev.milo.features.instant.ItemGhosts;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.milo.hud.HudPositionScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -37,6 +45,19 @@ public final class Milo implements ClientModInitializer {
 
 		ConnectionHud.register();
 		LagIndicator.register();
+		ContainerPreview.register();
+		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			try {
+				Ghosts.onEntityLoad(entity);
+			} catch (Throwable t) {
+				Feature.INSTANT_PROJECTILES.fail(t);
+			}
+			try {
+				ItemGhosts.onEntityLoad(entity);
+			} catch (Throwable t) {
+				Feature.INSTANT_DROPS.fail(t);
+			}
+		});
 		KeyMapping moveHud = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.milo.move_hud", InputConstants.UNKNOWN.getValue(),
 				KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "milo"))));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -51,6 +72,7 @@ public final class Milo implements ClientModInitializer {
 			CameraSmoothing.clear();
 			ConnectionHud.reset();
 			LagIndicator.reset();
+			Instant.clear();
 			BlockRevert.releaseAll();
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(BlockRevert::collectSubmits);
@@ -60,6 +82,7 @@ public final class Milo implements ClientModInitializer {
 			PredictionLog.tick();
 			ConnectionHud.tick();
 			LagIndicator.tick();
+			tickInstant(level);
 		});
 	}
 
@@ -72,5 +95,30 @@ public final class Milo implements ClientModInitializer {
 		config.sanitize();
 		config.save(CONFIG_FILE, LOGGER);
 		Feature.apply(config);
+	}
+
+	private static void tickInstant(net.minecraft.client.multiplayer.ClientLevel level) {
+		Ghosts.tick();
+		try {
+			ItemGhosts.tick();
+		} catch (Throwable t) {
+			Feature.INSTANT_DROPS.fail(t);
+		}
+		if (Feature.INSTANT_CONTAINERS.active() || ContainerPreview.showing()) {
+			try {
+				ContainerPreview.tick();
+			} catch (Throwable t) {
+				Feature.INSTANT_CONTAINERS.fail(t);
+				ContainerPreview.clear();
+			}
+		}
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null && Feature.INSTANT_FOOD.active()) {
+			try {
+				FoodPreview.tick(player);
+			} catch (Throwable t) {
+				Feature.INSTANT_FOOD.fail(t);
+			}
+		}
 	}
 }

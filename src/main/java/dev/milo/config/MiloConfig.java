@@ -21,6 +21,7 @@ public final class MiloConfig {
 	public VisualClock visualClock = new VisualClock();
 	public HitFeedback hitFeedback = new HitFeedback();
 	public RubberBand rubberBand = new RubberBand();
+	public Instant instant = new Instant();
 	public Hud hud = new Hud();
 	/** Logs predictions made and rejected. */
 	public boolean debug = false;
@@ -44,6 +45,10 @@ public final class MiloConfig {
 		public double maxExtrapolationBlocks = 0.5;
 		/** Largest allowed distance between where an entity is drawn and its real hitbox. */
 		public double maxOffsetBlocks = 3.0;
+		/** Delays swings, hurt flashes and entity sounds by the same buffer, so they line up with the smoothed motion. */
+		public boolean syncEffects = true;
+		/** Lets entities moving in a steady straight line keep going briefly when an update is late, so the buffer can be smaller. */
+		public boolean steadyPrediction = true;
 	}
 
 	public static final class ContainerFeedback {
@@ -65,6 +70,22 @@ public final class MiloConfig {
 		public boolean sound = true;
 		public boolean flash = true;
 		public boolean critParticles = true;
+	}
+
+	/** Shows the result of the player's own actions at once, then hands over to what the server sends. */
+	public static final class Instant {
+		/** Arrows, tridents, snowballs, eggs, ender pearls, potions and bottles o' enchanting fly the moment they are thrown. */
+		public boolean projectiles = true;
+		/** Chests, barrels, ender chests and shulker boxes show their screen and lid the moment they are clicked. */
+		public boolean containers = true;
+		/** A broken block shows its drop at once, once the server has shown what that block drops. */
+		public boolean blockDrops = true;
+		/** An item dropped with the drop key flies at once. */
+		public boolean itemToss = true;
+		/** Levers flip and click at once, as doors and buttons already do in vanilla. */
+		public boolean levers = true;
+		/** The hunger bar fills the moment eating finishes. */
+		public boolean food = true;
 	}
 
 	public static final class RubberBand {
@@ -130,6 +151,7 @@ public final class MiloConfig {
 		if (visualClock == null) visualClock = new VisualClock();
 		if (hitFeedback == null) hitFeedback = new HitFeedback();
 		if (rubberBand == null) rubberBand = new RubberBand();
+		if (instant == null) instant = new Instant();
 		if (hud == null) hud = new Hud();
 
 		blockRevert.durationMs = Math.clamp(blockRevert.durationMs, 50, 400);

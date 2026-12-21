@@ -35,10 +35,15 @@ public final class EntityBuffer {
 	private static boolean everUneven;
 	private static double blend;
 	private static double extrapolationTicks;
+	private static double steadyTicks;
 
 	/** Spread of entity update arrival times on this connection. */
 	public static final ArrivalJitter JITTER = new ArrivalJitter();
 	private static final double ADAPTIVE_MIN_MS = 50.0;
+	/** With steady prediction covering a late update, the buffer only has to absorb the jitter of turns and stops. */
+	private static final double STEADY_ADAPTIVE_MIN_MS = 35.0;
+	/** How long a steadily moving entity may run on past its last update. */
+	private static final double STEADY_RUN_ON_MS = 100.0;
 	private static final double ADAPTIVE_MAX_MS = 100.0;
 
 	private EntityBuffer() {
@@ -47,7 +52,8 @@ public final class EntityBuffer {
 	/** The playback buffer in use: sized from measured jitter when adaptive, else the configured value. */
 	public static double bufferMs() {
 		MiloConfig.EntityBuffer config = Milo.config().entityBuffer;
-		return config.adaptive ? JITTER.bufferMs(ADAPTIVE_MIN_MS, ADAPTIVE_MAX_MS) : config.bufferMs;
+		double min = Feature.STEADY_PREDICTION.active() ? STEADY_ADAPTIVE_MIN_MS : ADAPTIVE_MIN_MS;
+		return config.adaptive ? JITTER.bufferMs(min, ADAPTIVE_MAX_MS) : config.bufferMs;
 	}
 
 	/** Forget everything learned about the last connection. */
@@ -66,11 +72,22 @@ public final class EntityBuffer {
 		blend = Math.clamp(blend + (wanted ? Frame.seconds() * 4.0 : -Frame.seconds()), 0.0, 1.0);
 		boolean silent = Milo.CONNECTION.secondsSinceInbound(Frame.nanos()) > SILENCE_SECONDS;
 		extrapolationTicks = silent ? config.extrapolationMs / 1000.0 * Frame.tps() : 0.0;
+		steadyTicks = Feature.STEADY_PREDICTION.active() ? Math.min(STEADY_RUN_ON_MS, config.extrapolationMs) / 1000.0 * Frame.tps() : 0.0;
 	}
 
 	private static void markUneven(long now) {
 		lastUneven = now;
 		everUneven = true;
+	}
+
+	/** Whether this entity is currently drawn from the buffer, and so slightly in the past. */
+	public static boolean isBuffered(Entity entity) {
+		if (blend <= 0.0) {
+			return false;
+		}
+		Entity root = entity.getRootVehicle();
+		EntityMotion motion = ((EntityMotion.Holder) root).milo$motion();
+		return motion != null && !motion.track.isEmpty() && root.getInterpolation() != InterpolationHandler.NO_OP;
 	}
 
 	/** How strongly the buffer currently applies, from 0 (pure vanilla) to 1. */
@@ -202,7 +219,7 @@ public final class EntityBuffer {
 				return; // at rest where the server put it: vanilla draws the same
 			}
 			MiloConfig.EntityBuffer config = Milo.config().entityBuffer;
-			track.sample(Frame.nanos(), Frame.tps(), extrapolationTicks, config.maxExtrapolationBlocks);
+			track.sample(Frame.nanos(), Frame.tps(), extrapolationTicks, config.maxExtrapolationBlocks, steadyTicks);
 			dx = (track.x - lerp(partialTicks, root.xOld, root.getX())) * blend;
 			dy = (track.y - lerp(partialTicks, root.yOld, root.getY())) * blend;
 			dz = (track.z - lerp(partialTicks, root.zOld, root.getZ())) * blend;

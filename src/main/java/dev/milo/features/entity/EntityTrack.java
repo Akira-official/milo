@@ -39,12 +39,15 @@ public final class EntityTrack {
 	public double z;
 	private boolean early;
 	private boolean late;
+	/** Whether the last two movement steps had about the same direction and speed. */
+	private boolean steady;
 	private double gapErrorTicks = Double.NaN;
 
 	public void reset() {
 		size = 0;
 		newest = -1;
 		segment = -1;
+		steady = false;
 		errorX = errorY = errorZ = 0.0;
 		speedFactor = 1.0;
 	}
@@ -121,6 +124,7 @@ public final class EntityTrack {
 
 	/** Keeps the drawn position continuous if the new data disagrees with what was extrapolated. */
 	public void endPacket() {
+		steady = measureSteady();
 		if (!drawnRecently(lastPacket)) {
 			errorX = errorY = errorZ = 0.0;
 			return;
@@ -145,6 +149,57 @@ public final class EntityTrack {
 		return gapErrorTicks;
 	}
 
+	private static final double STEADY_SPAN_TICKS = 2.5;
+
+	/** The newest sample at least {@code span} ticks older than sample {@code from}, or -1. */
+	private int sampleBefore(int from, double span) {
+		double limit = samples[from << 2] - span;
+		int index = from;
+		for (int i = 1; i < size; i++) {
+			index = (index - 1) & MASK;
+			if (samples[index << 2] <= limit) {
+				return index;
+			}
+		}
+		return -1;
+	}
+
+	public boolean isSteady() {
+		return steady;
+	}
+
+	/**
+	 * Compares the movement over the last few ticks with the few before: same direction within about 10 degrees, and
+	 * speed within a quarter. Spans of several ticks reach back past the newest packet, so a turn between packets shows.
+	 */
+	private boolean measureSteady() {
+		int c = newest;
+		int b = sampleBefore(c, STEADY_SPAN_TICKS);
+		int a = b < 0 ? -1 : sampleBefore(b, STEADY_SPAN_TICKS);
+		if (a < 0) {
+			return false;
+		}
+		double t1 = samples[b << 2] - samples[a << 2];
+		double t2 = samples[c << 2] - samples[b << 2];
+		if (t1 <= 1.0e-6 || t2 <= 1.0e-6) {
+			return false;
+		}
+		double ax = (samples[(b << 2) + 1] - samples[(a << 2) + 1]) / t1;
+		double ay = (samples[(b << 2) + 2] - samples[(a << 2) + 2]) / t1;
+		double az = (samples[(b << 2) + 3] - samples[(a << 2) + 3]) / t1;
+		double bx = (samples[(c << 2) + 1] - samples[(b << 2) + 1]) / t2;
+		double by = (samples[(c << 2) + 2] - samples[(b << 2) + 2]) / t2;
+		double bz = (samples[(c << 2) + 3] - samples[(b << 2) + 3]) / t2;
+		double lengthA = Math.sqrt(ax * ax + ay * ay + az * az);
+		double lengthB = Math.sqrt(bx * bx + by * by + bz * bz);
+		if (lengthA < 0.02 || lengthB < 0.02) {
+			return false; // standing, or barely moving: nothing to carry on
+		}
+		double ratio = lengthB / lengthA;
+		double cos = (ax * bx + ay * by + az * bz) / (lengthA * lengthB);
+		return ratio > 0.75 && ratio < 1.33 && cos > 0.985;
+	}
+
 	/** Whether the last packet arrived noticeably later than due while the entity was moving. */
 	public boolean wasLate() {
 		return late;
@@ -165,6 +220,24 @@ public final class EntityTrack {
 
 	/** Advances playback to {@code now} and writes the position to {@link #x}, {@link #y} and {@link #z}. */
 	public void sample(long now, double tps, double extrapolationTicks, double maxExtrapolation) {
+		sample(now, tps, extrapolationTicks, maxExtrapolation, 0.0);
+	}
+
+	/**
+	 * As {@link #sample(long, double, double, double)}, and an entity moving in a steady straight line may run on for
+	 * up to {@code steadyTicks} past its last update, so a late packet does not stop it.
+	 */
+	public void sample(long now, double tps, double extrapolationTicks, double maxExtrapolation, double steadyTicks) {
+		if (steady && steadyTicks > extrapolationTicks) {
+			// Runs on at nearly full speed for the allowed time: the coasting curve is stretched to twice as long.
+			sampleWith(now, tps, steadyTicks, steadyTicks * 2.0, maxExtrapolation);
+		} else {
+			sampleWith(now, tps, extrapolationTicks, extrapolationTicks, maxExtrapolation);
+		}
+	}
+
+	private void sampleWith(long now, double tps, double ahead, double coast, double maxExtrapolation) {
+		double extrapolationTicks = coast;
 		double dt = Math.clamp((now - lastAdvance) / 1.0e9, 0.0, 1.0);
 		lastAdvance = now;
 		cursor += dt * tps * speedFactor;
@@ -182,7 +255,7 @@ public final class EntityTrack {
 			errorY += beforeY - y;
 			errorZ += beforeZ - z;
 		}
-		cursor = Math.min(cursor, end + extrapolationTicks);
+		cursor = Math.min(cursor, end + ahead);
 		locate(extrapolationTicks, maxExtrapolation);
 
 		// Ease the error out, but never faster than an entity could plausibly move, so large corrections glide.
